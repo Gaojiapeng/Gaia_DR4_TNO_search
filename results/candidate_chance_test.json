@@ -1,0 +1,38 @@
+{
+ "regions": 5,
+ "rows_tested": 27613977,
+ "rows_within_600": 8818,
+ "n_offsets": 20000,
+ "tol_0.25": {
+  "real": 105,
+  "moved_mean": 0.0016,
+  "moved_max": 1,
+  "moved_hist": [
+   19968,
+   32
+  ]
+ },
+ "tol_0.5": {
+  "real": 106,
+  "moved_mean": 0.00545,
+  "moved_max": 2,
+  "moved_hist": [
+   19893,
+   105,
+   2
+  ]
+ },
+ "tol_1.0": {
+  "real": 106,
+  "moved_mean": 0.02335,
+  "moved_max": 5,
+  "moved_hist": [
+   19571,
+   403,
+   19,
+   4,
+   1,
+   2
+  ]
+ }
+}

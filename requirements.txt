@@ -1,0 +1,11 @@
+# Versions used on 2026-12-03 (Python 3.11.15)
+numpy==2.4.6
+scipy==1.17.1
+astropy==8.0.3
+healpy==1.20.1
+pyarrow==26.0.1
+pandas==3.1.2
+numba==0.68.1
+matplotlib==3.11.2
+# resonance_53.py only (run in a separate environment with numpy 2.4.3):
+rebound==4.6.0

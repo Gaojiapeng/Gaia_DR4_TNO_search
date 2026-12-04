@@ -1,0 +1,52 @@
+{
+ "(126154) 2001 YH140": {
+  "a_mean": 42.272,
+  "e_mean": 0.148,
+  "phi_e": {
+   "librates_10Myr": true,
+   "center": 180.0,
+   "half_range": 89.2,
+   "windows_librating": 20,
+   "windows": 20
+  },
+  "phi_i": {
+   "librates_10Myr": false,
+   "center": 151.9,
+   "half_range": 180.0,
+   "windows_librating": 20,
+   "windows": 20
+  },
+  "phi_m": {
+   "librates_10Myr": false,
+   "center": 131.6,
+   "half_range": 180.0,
+   "windows_librating": 20,
+   "windows": 20
+  }
+ },
+ "(15809) 1994 JS": {
+  "a_mean": 42.271,
+  "e_mean": 0.205,
+  "phi_e": {
+   "librates_10Myr": true,
+   "center": 180.1,
+   "half_range": 62.4,
+   "windows_librating": 20,
+   "windows": 20
+  },
+  "phi_i": {
+   "librates_10Myr": false,
+   "center": 184.1,
+   "half_range": 180.0,
+   "windows_librating": 20,
+   "windows": 20
+  },
+  "phi_m": {
+   "librates_10Myr": false,
+   "center": 273.2,
+   "half_range": 180.0,
+   "windows_librating": 20,
+   "windows": 20
+  }
+ }
+}

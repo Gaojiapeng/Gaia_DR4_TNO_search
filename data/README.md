@@ -1,0 +1,55 @@
+# Data
+
+Small products of the 2026-12-03 run. The scripts read and write this folder by default (or `$GAIA_TNO_ROOT`).
+Large files are left out; the list at the end says how to regenerate them.
+
+## Search and candidate
+
+| file | what | written by |
+|---|---|---|
+| `RESULTS.md` | the 40 objects and the recovery of known TNOs | `tno_known.py` |
+| `objects.json` | every raw track, fitted orbit and object of stages 3-4 | `tno_verify.py` |
+| `known_match.json` | known-or-new matching and the recovery list | `tno_known.py` |
+| `candidate_full.json` | the candidate's 106 Gaia detections (TCB, RA, Dec, on-board G, transit ids) and orbit | `candidate_full_record.py` |
+| `candidate_gaia_decam.json`, `candidate_gaia_decam_gdr4.json` | Gaia + DECam orbit fits (DECam on the pipeline WCS / re-reduced against Gaia DR4), with covariances | `decam_orbit.py` |
+| `decam_astrometry.json`, `decam_astrometry_gdr4.json` | DECam positions (pipeline WCS / re-reduced against Gaia DR4) | `decam_orbit.py`, `decam_astrometry_gaia.py` |
+| `reconfirm_size.json` | all-data astrometry checks, DECam and Gaia photometry, H and sizes | `reconfirm_size.py` |
+
+## external/
+
+| file | what |
+|---|---|
+| `decam_check.json` | which DECam exposures cover the predicted place, and what is there |
+| `decam_stamps.npz` | image stamps around each detection (for the figures) |
+| `decaps_static_check.json` | DECaPS DR2 objects near each DECam detection |
+| `decaps2/tap_static.csv` | DECaPS DR2 objects in the queried HEALPix pixels (the targets' 3x3 blocks and decoys); photometric reference stars |
+| `decaps2/tap_short_lived_pixels.json` | which queried pixels were targets and which decoys |
+| `noirlab_decam_meta/candidate_exposures.json` | archive metadata of the candidate exposures |
+
+## resonance/
+
+| file | what |
+|---|---|
+| `obs.npz` | all 113 observations (times, observer positions, directions, errors) and the two-body state |
+| `horizons_*.json`, `control_horizons_*.json` | Sun and giant-planet barycentric states from JPL Horizons (epoch of the fit; epoch of the MPC elements of the controls) |
+| `control_elements.json` | MPC elements of the two known 5:3 resonators used as controls |
+| `ic.npz`, `fit.json` | the N-body refit and the 53 clones |
+| `analysis.json`, `control.json` | the 10-Myr results |
+
+## gaia_dr4_root/ephem/
+
+Public inputs (the default `GAIA_DR4_ROOT`):
+- `gaia_bary_2014.txt` ... `gaia_bary_2019.txt`: Gaia's barycentric orbit, from JPL Horizons.
+- `Distant.txt`: MPC orbits of distant objects, downloaded 2026-12-03.
+
+## Not included
+
+| file | size | how to regenerate |
+|---|---|---|
+| `resonance/run.npz` | 104 MB | `resonance_53.py integrate` (~3 min) |
+| `resonance/control_run.npz` | 6 MB | `resonance_53.py control` |
+| `external/decaps2/tap_short_lived.csv` | 105 MB | `decaps_tap_check.py` (a decoy-masked DECaPS query) |
+| `external/decam_images/` | ~22 GB | `decam_fetch.py` (NOIRLab archive; targets mixed with decoys) |
+| `external/mpc_itf_*`, `external/noirlab_decam_meta/<quarter>.json` | large | `itf_check.py`, `decam_meta_harvest.py` |
+| `raw/`, `tracklets/`, `stats/` | large | stages 1-2 (`tno_tracklets.py`, `tno_link.py`) |
+| Gaia DR4 bulk tables and the preprocessed detections | TB | Gaia DR4 archive; preprocessing not included |

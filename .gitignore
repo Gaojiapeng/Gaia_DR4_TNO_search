@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Large or regenerable data (see data/README.md)
+data/resonance/run.npz
+data/resonance/control_run.npz
+data/external/decaps2/tap_short_lived.csv
+data/external/decaps2/dbfits/
+data/external/decam_images/
+data/external/mpc_itf_*/
+data/raw*/
+data/tracklets/
+data/stats/
+*.fits
+*.fits.fz
+*.parquet
+
+# Credentials and private notes: never commit
+.env
+*credentials*
+*.token
+private/
+email_*.md
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+
+# Not part of the public repository
+results/mpc_report/
+*.psv
