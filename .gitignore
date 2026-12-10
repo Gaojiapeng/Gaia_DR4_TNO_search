@@ -32,3 +32,10 @@ email_*.md
 # Not part of the public repository
 results/mpc_report/
 *.psv
+
+# Plate search: regenerable or fetched (see data/README.md)
+data/plates/track_nbody.npz
+data/plates/check/figures/
+data/plates/sss/*.html
+data/plates/sss/*.tab
+data/plates/sss/fetch.log

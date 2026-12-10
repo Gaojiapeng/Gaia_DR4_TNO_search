@@ -2,7 +2,7 @@
 
 A search of Gaia DR4's on-board detection records for slow movers at 30-150 au, done on 2026-12-03. It found 40
 objects with orbits over the mission: 39 known TNOs and one that is in no catalogue checked. Archival DECam images
-recover that object on four nights.
+recover that object on four nights, and photographic Schmidt plates on three more, back to 1954.
 
 ## Result
 
@@ -16,6 +16,7 @@ recover that object on four nights.
 |---|---|
 | Gaia DR4 | 106 detections in 37 visits, 2014-10-01 to 2020-01-01, one orbit at 0.09" rms |
 | DECam (archival) | 2013-04-21 r, 2018-08-01 Y, 2018-08-04 g + r, 2019-02-19 r; 0.01-0.11" from the Gaia + DECam orbit |
+| Schmidt plates (archival) | POSS-I E 1954-02-10, ESO-R 1985-04-24, ESO-R 1987-02-26 (SuperCOSMOS scans): 0.8-2.7" from the place predicted by the 2013-2020 orbit (uncertainty 5-23"); arc 1954-2020 |
 | Independent check | an orbit fitted to DECam alone predicts all 106 Gaia detections to 0.2" rms |
 | Orbit | heliocentric osculating a 42.29 au, e 0.037, i 41.5 deg; barycentric a 42.01 au; distance ~43.5 au |
 | Dynamics | not in Neptune's 5:3 resonance (all arguments circulate for 10 Myr, 53 clones): a hot classical |
@@ -30,6 +31,9 @@ System tables, or the DECam RSI and "Vibe Discovery" candidate lists.
   <img src="results/figures/new_tno_candidate.png" width="49%">
   <img src="results/figures/decam_orbit.png" width="49%">
 </p>
+<p align="center">
+  <img src="results/figures/plates_orbit.png" width="90%">
+</p>
 
 Reports:
 - [results/RESULTS.md](results/RESULTS.md): the 40 objects and the recovery of known TNOs.
@@ -39,8 +43,11 @@ Reports:
   orbit.
 - [results/reconfirm_size.md](results/reconfirm_size.md): every position and magnitude, H and size.
 - [results/resonance_53.md](results/resonance_53.md): the 5:3 resonance test.
+- [results/plates.md](results/plates.md): the archival Schmidt plates: prediction, search with decoy tracks,
+  detections and the orbit with them.
 - [results/figures/](results/figures/): the candidate, its DECam images, its place on the Gaia sky, its orbit in 3-D
-  among the planets and the known Kuiper belt (`orbit_3d`), the resonance test, and a comparison with known TNOs.
+  among the planets and the known Kuiper belt (`orbit_3d`), the plates (`plates_recovery`, `plates_orbit`), the
+  resonance test, and a comparison with known TNOs.
 
 **Web page:** [docs/index.html](docs/index.html) shows how the search narrowed 134 billion detections down to the
 candidate, stage by stage, on an interactive sky sphere: what is left at each stage, the linked tracks, the orbit
@@ -68,7 +75,9 @@ needs no network access.
    - DECam astrometry re-reduced against Gaia DR4, and the Gaia + DECam orbit (`decam_astrometry_gaia.py`,
      `decam_orbit.py`);
    - photometry, H and size (`reconfirm_size.py`);
-   - the 5:3 resonance test (`resonance_inputs.py`, `resonance_53.py`).
+   - the 5:3 resonance test (`resonance_inputs.py`, `resonance_53.py`);
+   - archival Schmidt plates: the orbit and 553 clones integrated back to 1949, SuperCOSMOS cutouts requested
+     together with decoy tracks, single-epoch detections and an orbit refit (`plate_*.py`).
 
 Each script's docstring gives its method, inputs and outputs.
 
@@ -84,7 +93,8 @@ Each script's docstring gives its method, inputs and outputs.
 
 ## Running it
 
-Python 3.11 with the packages in [requirements.txt](requirements.txt). The resonance test also needs REBOUND. The
+Python 3.11 with the packages in [requirements.txt](requirements.txt). The resonance test and the plate-era
+integration also need REBOUND. The
 scripts read and write `data/` by default (or `$GAIA_TNO_ROOT`, with ephemerides in `$GAIA_DR4_ROOT`).
 
 ```bash
@@ -97,24 +107,28 @@ cd src/gaia_dr4_tno
 - `python resonance_53.py fit`, then `integrate` (~3 min), `control` and `analyze OUT_DIR`: the 5:3 test.
 - `python plot_candidate.py OUT_DIR` and `python plot_decam.py ../../data/external OUT_DIR`: figures.
 - `python sky_page.py build`: the web page's data, `docs/sky_data.js`.
+- `python plate_epochs.py integrate` (REBOUND, ~1 min), then `plate_measure.py measure`, `refit`,
+  `plate_plot.py residuals`, `plot OUT_DIR` and `plate_measure.py figure OUT_DIR`: the plate detections, the refit and
+  the figures (order and environments in [results/plates.md](results/plates.md)).
 
 **Needs the large inputs** (not included):
 - Steps 2-4 need the preprocessed Gaia DR4 detections (step 1).
 - The DECam steps need the archival images (~22 GB, NOIRLab Astro Data Archive).
 - `python sky_page.py collect` needs the per-region counts of the preprocessing and of steps 2-3; it writes
   `data/sky_funnel.json`, which is included.
+- `python plate_check.py` needs the decoy tracks' cutouts as well; `plate_fetch.py fetch` downloads them again.
 
 ## Credits and disclosure
 
-- **Author:** Jiapeng Gao, Georgia Tech, supervised by Gongjie Li. The search, the DECam follow-up and this repository were done by the author.
-- **Parent project:** this work is a side product of an AI4Science project on Planet 9, supervised by Gongjie Li with
-  Molei Tao and Qi Tang, on which the author works with Harshavardhan Harish.
+- **Author:** Jiapeng Gao, Georgia Tech, supervised by Gongjie Li. The search, the DECam and plate follow-up and this repository were done by the author.
 - **Computing:** NERSC, under Qi Tang's allocation.
 - **AI assistance:** the search, linking, orbit-fitting, photometry and analysis code was written and run with an AI
   coding assistant (Claude, Anthropic). The author reviewed the images, residuals and cross-checks.
 - **Data:** ESA Gaia DR4. DECam data from the NOIRLab Astro Data Archive: programmes 2013A-0327 (PI Rest; observer
   A. Kunder), 2018B-0271 / DECaPS2 (PI Finkbeiner; observer C. Zucker), 2013A-9999 (PI Walker; observer A. Walker).
   Also the DECaPS DR2 catalogue (NOIRLab Astro Data Lab), the Minor Planet Center, and JPL Horizons and the JPL
-  Small-Body Database.
+  Small-Body Database. Plate data from the SuperCOSMOS Science Archive and the SuperCOSMOS Sky Surveys (Wide Field
+  Astronomy Unit, University of Edinburgh): scans of the POSS-I (Palomar Observatory), ESO Schmidt and UK Schmidt
+  plates.
 
 No licence has been chosen yet.
