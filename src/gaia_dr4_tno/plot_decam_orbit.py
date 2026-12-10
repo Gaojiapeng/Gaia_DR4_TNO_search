@@ -6,7 +6,8 @@ Orbit: fitted to the 106 Gaia and 7 DECam detections (decam_orbit.py -> candidat
       averaged where a night has two in one band); line: the orbit's path seen from CTIO over +-14 h; ring: the
       predicted place at mid-exposure;
 (middle) the track on the sky 2013-2020 as seen from the Earth's centre, Gaia detections (dots), DECam detections
-      (diamonds), each stamp tied to its place;
+      (diamonds), each stamp tied to its place; background: the Gaia DR4 catalogue drawn as an image, as in gaia_field
+      (plot_gaia_field.render_wide: G flux summed per pixel, asinh stretch), not a photograph; overlays outlined in black;
 (bottom) offsets of every detection from the orbit.
 Dark mode as gaia_field. Gaia #338ced, DECam #00b894 (dataviz validator: all checks pass on #191919; tritan 6.9, so
 the series also differ in marker shape and are labelled directly).
@@ -26,6 +27,7 @@ import tno_common as C
 from tno_common import G
 import plot_candidate as PC
 import decam_orbit as DO
+import plot_gaia_field as F  # the catalogue drawn as an image (background of the sky panel)
 
 warnings.simplefilter("ignore")
 GAIA, DECAM, INK, INK2, SURF, GRID = "#338ced", "#00b894", "#efefef", "#9c9c9c", "#191919", "#303030"
@@ -64,7 +66,9 @@ def main(out_dir):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from matplotlib.patches import ConnectionPatch
+    from matplotlib.patches import ConnectionPatch, Rectangle
+    import matplotlib.patheffects as pe
+    halo = [pe.withStroke(linewidth=2.6, foreground="black")]  # overlays stay legible on the star field
     plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": INK, "axes.labelcolor": INK2})
 
     sol = json.loads((C.ROOT / "candidate_gaia_decam.json").read_text())
@@ -82,35 +86,45 @@ def main(out_dir):
 
     # middle: the track
     ax = fig.add_subplot(gs[1, :])
-    ax.set_facecolor("none")  # transparent: the ties from the stamps run through to their points
+    ax.set_facecolor("black")
     jd = np.arange(Time("2013-01-15").jd, Time("2020-03-01").jd, 1.0)
     rp, dp = PC._geocentric_path(ob, jd)
-    ax.plot(rp, dp, color=GAIA, linewidth=0.9, alpha=0.85, zorder=1)
-    ax.plot(cf["ra"], cf["dec"], "o", ms=3.2, color=GAIA, mec=SURF, mew=0.4, zorder=2)
+    ax.plot(rp, dp, color=GAIA, linewidth=0.9, zorder=1, path_effects=halo)
+    ax.plot(cf["ra"], cf["dec"], "o", ms=3.4, color=GAIA, mec="black", mew=0.6, zorder=2)
     dra, ddec = [d["ra"] for d in dec_obs], [d["dec"] for d in dec_obs]
-    ax.plot(dra, ddec, "D", ms=7, color=DECAM, mec=SURF, mew=0.9, zorder=3)
+    ax.plot(dra, ddec, "D", ms=7, color=DECAM, mec="black", mew=0.9, zorder=3)
     for yr in range(2013, 2021):
         jj = Time(f"{yr}-01-01").jd
         if jd[0] <= jj <= jd[-1]:
             r_, d_ = PC._geocentric_path(ob, np.array([jj]))
-            ax.plot(r_, d_, "|", ms=7, color=INK2, zorder=2)
+            ax.plot(r_, d_, "|", ms=7, mew=1.2, color=INK, zorder=2, path_effects=halo)
             ax.annotate(str(yr), (float(r_[0]), float(d_[0])), xytext=(0, -13), textcoords="offset points", fontsize=7.5,
-                        color=INK2, ha="center")
+                        color=INK, ha="center", path_effects=halo)
+    cosd = math.cos(math.radians(-56))
+    ax.set_xlim(222.0, 205.0)
+    ax.set_ylim(-59.6, -52.4)
+    ax.set_aspect(1 / cosd, adjustable="datalim")  # widen the RA range to fill the row
+    ax.apply_aspect()  # after the data are plotted: the final limits, for the background
+    (ra_hi, ra_lo), (dec_lo, dec_hi) = ax.get_xlim(), ax.get_ylim()
+    bg_img, nsrc = F.render_wide(ra_lo, ra_hi, dec_lo, dec_hi, (0.012 / cosd, 0.012))
+    ax.imshow(F.stretch(bg_img, soft=3.0, hi_pct=99.8, lo_pct=25), origin="lower", extent=[ra_lo, ra_hi, dec_lo, dec_hi],
+              cmap="gray", vmin=0, vmax=1, interpolation="lanczos", aspect=1 / cosd, zorder=0)
+    ax.set_xlim(ra_hi, ra_lo)
+    ax.set_ylim(dec_lo, dec_hi)
+    ax.add_patch(Rectangle((0.69, 0.035), 0.297, 0.18, transform=ax.transAxes, fc="black", ec=GRID, lw=0.6, alpha=0.75,
+                           zorder=4))
     for k_, (lab, mk, col, ms_) in enumerate([("Orbit, seen from Earth (loops: the Earth's year)", None, GAIA, 0),
                                                ("DECam detections (7, on 4 nights)", "D", DECAM, 6),
                                                ("Gaia detections (106)", "o", GAIA, 4)]):
         yy = 0.16 - 0.055 * k_
         if mk is None:
-            ax.plot([0.700, 0.722], [yy + 0.012, yy + 0.012], color=col, lw=1.0, transform=ax.transAxes)
+            ax.plot([0.700, 0.722], [yy + 0.012, yy + 0.012], color=col, lw=1.0, transform=ax.transAxes, zorder=5)
         else:
-            ax.plot([0.711], [yy + 0.012], mk, ms=ms_, color=col, mec=SURF, transform=ax.transAxes)
-        ax.text(0.73, yy, lab, transform=ax.transAxes, color=INK, fontsize=8.5, va="bottom")
-    cosd = math.cos(math.radians(-56))
-    ax.set_xlim(222.0, 205.0)
-    ax.set_ylim(-59.6, -52.4)
-    ax.set_aspect(1 / cosd, adjustable="datalim")  # widen the RA range to fill the row
-    ax.grid(True, color=GRID, linewidth=0.5)
-    ax.set_axisbelow(True)
+            ax.plot([0.711], [yy + 0.012], mk, ms=ms_, color=col, mec="black", transform=ax.transAxes, zorder=5)
+        ax.text(0.73, yy, lab, transform=ax.transAxes, color=INK, fontsize=8.5, va="bottom", zorder=5)
+    ax.text(0.012, 0.035, f"Background: {nsrc / 1e6:.0f} million Gaia DR4 catalogue sources drawn as an image\n"
+            "(G flux, asinh stretch), not a photograph", transform=ax.transAxes, color=INK, fontsize=7.8, va="bottom",
+            zorder=5, bbox=dict(boxstyle="square,pad=0.35", fc="black", ec=GRID, lw=0.6, alpha=0.75))
     for s in ax.spines.values():
         s.set_color(GRID)
     ax.tick_params(colors=INK2, labelsize=8)
@@ -160,8 +174,8 @@ def main(out_dir):
         sa.plot([-HALF + 1.5, -HALF + 6.5], [HALF - 1.6, HALF - 1.6], color=INK, lw=1.0)
         sa.text(-HALF + 4, HALF - 2.4, "5″", fontsize=7, color=INK, ha="center", va="top")
         con = ConnectionPatch(xyA=(0.5, 0.0), coordsA=sa.transAxes, xyB=(np.mean([dec_obs[i]["ra"] for i in mem]),
-                              np.mean([dec_obs[i]["dec"] for i in mem])), coordsB=ax.transData, color=DECAM, lw=0.7,
-                              alpha=0.8, zorder=0)
+                              np.mean([dec_obs[i]["dec"] for i in mem])), coordsB=ax.transData, color=DECAM, lw=0.8,
+                              shrinkB=5, zorder=3, path_effects=[pe.withStroke(linewidth=2.2, foreground="black")])
         fig.add_artist(con)
 
     # bottom: offsets from the orbit

@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>From 134 billion Gaia detections to one new TNO candidate</title>
+<style>
+:root {
+  color-scheme: dark;
+  --page: #0b0b0b; --surface: #191919; --surface2: #121212; --ink: #efefef; --ink2: #9c9c9c;
+  --grid: #303030; --axis: #474747; --border: rgba(255,255,255,0.10);
+  --blue: #338ced; --orange: #e76624; --aqua: #00a888; --grey: #8a8a8a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+a { color: #7fb5f5; }
+header { max-width: 1340px; margin: 0 auto; padding: 22px 24px 6px; }
+h1 { font-size: 24px; line-height: 1.25; margin: 0 0 6px; font-weight: 650; letter-spacing: -0.01em; }
+.sub { margin: 0; color: var(--ink2); max-width: 900px; }
+.layout { max-width: 1340px; margin: 0 auto; padding: 12px 24px 18px; display: grid;
+  grid-template-columns: minmax(0, 1fr) 420px; gap: 24px; align-items: start; }
+.viewer { position: sticky; top: 12px; }
+@media (max-width: 1020px) { .layout { grid-template-columns: 1fr; } .viewer { position: static; } }
+@media (max-width: 640px) { .hud { display: none; } .toggles { gap: 8px; } }
+.sphere-wrap { position: relative; width: min(100%, calc(100vh - 205px)); min-width: 300px; aspect-ratio: 1 / 1;
+  margin: 0 auto; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; overflow: hidden; }
+#sky { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
+#sky.dragging { cursor: grabbing; }
+.hud { position: absolute; right: 12px; top: 9px; font-size: 12px; color: var(--ink2); pointer-events: none; }
+.toggles { position: absolute; left: 12px; top: 9px; display: flex; gap: 12px; font-size: 12px; color: var(--ink2); }
+.toggles label { display: flex; gap: 5px; align-items: center; cursor: pointer; }
+.toggles input { accent-color: #9c9c9c; margin: 0; }
+.zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; }
+.zoom button, .nav button { font: inherit; color: var(--ink); background: #232323; border: 1px solid var(--border);
+  border-radius: 8px; cursor: pointer; }
+.zoom button { width: 32px; height: 32px; font-size: 17px; line-height: 1; display: grid; place-items: center; padding: 0; }
+.zoom button:hover, .nav button:hover:not(:disabled) { background: #2c2c2c; }
+.zoom button:focus-visible, .nav button:focus-visible, .toggles input:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.tip { position: absolute; pointer-events: none; background: #232323; border: 1px solid var(--border); border-radius: 8px;
+  padding: 8px 10px; font-size: 12.5px; line-height: 1.45; max-width: 290px; box-shadow: 0 4px 18px rgba(0,0,0,.55); z-index: 3; }
+.tip .k { color: var(--ink2); }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; justify-content: center; margin: 10px auto 0;
+  font-size: 12.5px; color: var(--ink2); max-width: 920px; }
+.legend .item { display: flex; align-items: center; gap: 7px; }
+.legend svg { flex: none; }
+.legend .gradwrap { display: flex; flex-direction: column; gap: 2px; }
+.legend .grad { width: 170px; height: 9px; border-radius: 2px; background: linear-gradient(90deg, rgb(30,30,30), rgb(226,226,226)); }
+.legend .ticks { display: flex; justify-content: space-between; font-size: 11px; font-variant-numeric: tabular-nums; }
+.panel { display: flex; flex-direction: column; gap: 14px; }
+.steps { list-style: none; margin: 0; padding: 0 0 6px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 12px; overflow: hidden; }
+.steps .group { padding: 9px 14px 3px; font-size: 11.5px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+.steps .note { padding: 2px 14px 4px 46px; font-size: 11.5px; color: var(--ink2); }
+.step { all: unset; box-sizing: border-box; display: grid; grid-template-columns: 22px 1fr auto; gap: 3px 10px;
+  align-items: center; width: 100%; padding: 6px 14px; cursor: pointer; }
+.step:hover { background: #202020; }
+.step:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.step[aria-current="step"] { background: #23272d; }
+.step .n { color: var(--ink2); font-size: 12px; font-variant-numeric: tabular-nums; }
+.step .lab { font-size: 13.5px; }
+.step .cnt { font-size: 12.5px; color: var(--ink2); font-variant-numeric: tabular-nums; text-align: right; }
+.step .bar { grid-column: 2 / 4; height: 4px; background: #262626; border-radius: 2px; overflow: hidden; }
+.step .bar i { display: block; height: 100%; min-width: 3px; background: #6f6f6f; border-radius: 0 2px 2px 0; }
+.step[aria-current="step"] .bar i { background: var(--ink); }
+.step[aria-current="step"] .lab { font-weight: 600; }
+.step[aria-current="step"] .cnt { color: var(--ink); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px; }
+.card .kicker { font-size: 12px; color: var(--ink2); }
+.card h2 { font-size: 19px; margin: 2px 0 4px; line-height: 1.3; }
+.big { font-size: 28px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.01em; line-height: 1.2; margin: 6px 0 4px; }
+.big small { font-size: 14px; font-weight: 400; color: var(--ink2); letter-spacing: 0; }
+.card p { margin: 8px 0; color: #d9d9d9; }
+.card .rule { border-left: 2px solid var(--axis); padding-left: 10px; color: var(--ink); }
+.inset { margin: 12px 0 2px; padding: 10px 12px; background: var(--surface2); border-radius: 8px; }
+.inset figcaption, .inset .cap { font-size: 12.5px; color: var(--ink2); margin-top: 4px; }
+.inset svg { display: block; width: 100%; height: auto; }
+.inset table { border-collapse: collapse; width: 100%; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.inset th, .inset td { padding: 3px 6px; border-bottom: 1px solid #262626; text-align: right; }
+.inset th:first-child, .inset td:first-child { text-align: left; }
+.inset th { color: var(--ink2); font-weight: 500; }
+.inset dl { display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; margin: 0; font-size: 13px; }
+.inset dt { color: var(--ink2); }
+.inset dd { margin: 0; }
+.nav { display: flex; gap: 10px; }
+.nav button { flex: 1; padding: 8px 10px; font-size: 14px; }
+.nav button:disabled { opacity: .4; cursor: default; }
+section.more { max-width: 1340px; margin: 0 auto; padding: 0 24px 10px; }
+details { background: var(--surface); border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; margin: 10px 0; }
+summary { cursor: pointer; font-weight: 600; }
+.tablewrap { overflow-x: auto; }
+table.data { border-collapse: collapse; width: 100%; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 8px; }
+table.data th, table.data td { padding: 5px 8px; border-bottom: 1px solid #262626; text-align: right; vertical-align: top; }
+table.data th { color: var(--ink2); font-weight: 500; }
+table.data .l { text-align: left; }
+footer { max-width: 1340px; margin: 0 auto; padding: 4px 24px 44px; color: var(--ink2); font-size: 13px; }
+footer p { margin: 6px 0; max-width: 980px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>From 134 billion Gaia detections to one new trans-Neptunian object candidate</h1>
+  <p class="sub">How the search of Gaia DR4's on-board detections narrowed the whole sky down to one unknown body at
+    43 au, stage by stage. Step through the stages; the sphere shows what is left at each one.</p>
+</header>
+
+<main class="layout">
+  <section class="viewer" aria-label="Sky sphere">
+    <div class="sphere-wrap" id="wrap">
+      <canvas id="sky" role="img" aria-label="Sky sphere"></canvas>
+      <div class="toggles">
+        <label><input type="checkbox" id="t-grid" checked> RA/Dec grid</label>
+        <label><input type="checkbox" id="t-gal" checked> Galactic plane</label>
+        <label><input type="checkbox" id="t-ecl" checked> Ecliptic</label>
+      </div>
+      <div class="zoom">
+        <button id="z-in" aria-label="Zoom in" title="Zoom in">+</button>
+        <button id="z-out" aria-label="Zoom out" title="Zoom out">&minus;</button>
+        <button id="z-home" aria-label="Back to this step's view" title="Back to this step's view"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13 8a5 5 0 1 1-1.6-3.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M12.6 1.6v3.3H9.3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <div class="hud">Drag to turn &middot; scroll to zoom &middot; hover for details</div>
+      <div class="tip" id="tip" hidden></div>
+    </div>
+    <div class="legend" id="legend"></div>
+  </section>
+
+  <aside class="panel">
+    <ol class="steps" id="steps" aria-label="Stages"></ol>
+    <article class="card" id="card" aria-live="polite"></article>
+    <div class="nav">
+      <button id="prev">&larr; Previous</button>
+      <button id="next">Next &rarr;</button>
+    </div>
+  </aside>
+</main>
+
+<section class="more">
+  <details>
+    <summary>All stages as a table</summary>
+    <div class="tablewrap" id="funnel-table"></div>
+  </details>
+  <details>
+    <summary>The 40 objects with orbits</summary>
+    <div class="tablewrap" id="objects-table"></div>
+  </details>
+</section>
+
+<footer>
+  <p><b>What the sphere shows.</b> Not a photograph. In steps 1&ndash;5 each cell is one sky region (HEALPix, 768
+    regions of 54 deg&sup2;), shaded by its count per square degree on a log scale that is set separately for each
+    step. Later steps draw, faintly and for orientation only, the detections of catalogued sources on finer cells (HEALPix
+    nside 64, 0.84 deg&sup2;), smoothed. Coordinates are RA and Dec (ICRS) in degrees;
+    the sphere is seen from inside, so east is to the left. Paths come from the fitted orbits.</p>
+  <p><b>How it is made.</b> <code>src/gaia_dr4_tno/sky_page.py collect</code> reads the per-region counts of the
+    preprocessing and of the search (large inputs, not in this repository) into <code>data/sky_funnel.json</code>;
+    <code>sky_page.py build</code> writes <code>docs/sky_data.js</code> from this repository's data. The page needs
+    no network access.</p>
+  <p><b>Credits and disclosure.</b> Author: Jiapeng Gao, Georgia Tech, supervised by Gongjie Li. Parent project: this
+    work is a side product of an AI4Science project on Planet 9, supervised by Gongjie Li with Molei Tao and Qi Tang,
+    on which the author works with Harshavardhan Harish. Computing: NERSC, under Qi Tang's allocation. AI assistance:
+    the search, linking, orbit-fitting, photometry and analysis code was written and run with an AI coding assistant
+    (Claude, Anthropic), and so was this page; the author reviewed the images, residuals and cross-checks. Data: ESA
+    Gaia DR4 (ESA/Gaia/DPAC); DECam images from the NOIRLab Astro Data Archive; the DECaPS DR2 catalogue; the Minor
+    Planet Center; JPL Horizons and the JPL Small-Body Database. Full credits: <a href="../README.md">README</a>.</p>
+</footer>
+
+<script src="sky_data.js"></script>
+<script>
+(() => {
+'use strict';
+const S = window.SKY;
+const cardEl = document.getElementById('card');
+if (!S) { cardEl.textContent = 'sky_data.js did not load: keep it next to index.html.'; return; }
+
+// ------------------------------------------------------------------ helpers
+const F = S.funnel, C = S.candidate, D2R = Math.PI / 180;
+const COL = { ink: '#efefef', ink2: '#9c9c9c', blue: '#338ced', orange: '#e76624', aqua: '#00a888', grey: '#8a8a8a',
+  limb: '#474747', disc: '#121212', halo: 'rgba(12,12,12,0.88)' };
+const fmt = n => Number(n).toLocaleString('en-US');
+const pct = (a, b) => { const p = 100 * a / b; return (p < 1 ? p.toFixed(2) : p.toFixed(1)) + ' %'; };
+const dens = x => x >= 1e6 ? (x / 1e6).toFixed(1) + 'M' : x >= 1e4 ? Math.round(x / 1e3) + 'k'
+  : x >= 1e3 ? (x / 1e3).toFixed(1) + 'k' : x >= 10 ? String(Math.round(x)) : x.toFixed(1);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const minus = x => (x < 0 ? '−' : '') + Math.abs(x);
+function vec(ra, dec) { const a = ra * D2R, d = dec * D2R, c = Math.cos(d); return [c * Math.cos(a), c * Math.sin(a), Math.sin(d)]; }
+function toVecs(list) {
+  const out = new Float64Array(list.length * 3);
+  list.forEach((p, i) => { const v = vec(p[0], p[1]); out[3 * i] = v[0]; out[3 * i + 1] = v[1]; out[3 * i + 2] = v[2]; });
+  return out;
+}
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const norm = v => { const r = Math.hypot(v[0], v[1], v[2]); return [v[0] / r, v[1] / r, v[2] / r]; };
+const radec = v => [((Math.atan2(v[1], v[0]) / D2R) + 360) % 360, Math.asin(Math.max(-1, Math.min(1, v[2]))) / D2R];
+function meanDir(P, i0 = 0, i1 = P.length / 3) {
+  let x = 0, y = 0, z = 0;
+  for (let i = i0; i < i1; i++) { x += P[3 * i]; y += P[3 * i + 1]; z += P[3 * i + 2]; }
+  return norm([x, y, z]);
+}
+function fitZoom(P, c, i0 = 0, i1 = P.length / 3, fill = 0.8) {   // zoom that fits P[i0:i1] around centre c
+  let m = 0;
+  for (let i = i0; i < i1; i++) { const d = P[3 * i] * c[0] + P[3 * i + 1] * c[1] + P[3 * i + 2] * c[2]; m = Math.max(m, Math.sqrt(Math.max(0, 1 - d * d))); }
+  return fill / Math.max(m, 1e-4);
+}
+
+// ------------------------------------------------------------------ data
+const REG = S.regions.outline.map(toVecs), REG_C = REG.map(P => meanDir(P)), AREA = S.regions.area_deg2;
+const GAL = toVecs(S.lines.galactic), ECL = toVecs(S.lines.ecliptic), GC = vec(S.lines.gc[0], S.lines.gc[1]);
+const RAW = S.raw_tracks.map(t => ({ v: vec(t[0], t[1]), region: t[2], n: t[3], r: t[4] }));
+const FAILED = S.failed.map(f => ({ ...f, v: vec(f.ra, f.dec) }));
+const OBJ = S.objects.map(o => ({ ...o, v: vec(o.ra, o.dec), P: toVecs(o.path),
+  label: o.name ? o.name.replace(/^\(\d+\)\s*/, '') : 'new' }));
+const NEW = OBJ.find(o => !o.name), ED = OBJ.find(o => o.name === '2026 ED138');
+const NAMED = OBJ.filter(o => o.name && o !== ED && !/^\d{4} /.test(o.label)).sort((a, b) => a.g - b.g).slice(0, 7);
+const ORBIT = toVecs(C.orbit), ARC = toVecs(C.gaia_arc), PATH = toVecs(C.path);
+const [M0, M1] = C.path_mission, NP = PATH.length / 3;
+const DETS = C.detections.map(d => ({ ...d, v: vec(d.ra, d.dec) }));
+const DECAM = C.decam.map(d => ({ ...d, v: vec(d.ra, d.dec) }));
+const VISIT_N = {}; DETS.forEach(d => { VISIT_N[d.visit] = (VISIT_N[d.visit] || 0) + 1; });
+const NIGHTS = []; DECAM.forEach(d => {
+  const day = d.utc.slice(0, 10), g = NIGHTS.find(n => Math.abs(Date.parse(n.day) - Date.parse(day)) < 6 * 864e5);
+  if (g) { g.items.push(d); if (!g.days.includes(day)) g.days.push(day); } else NIGHTS.push({ day, days: [day], items: [d] });
+});
+const N_NIGHTS = new Set(DECAM.map(d => d.utc.slice(0, 10))).size;
+
+const SCALES = {};
+for (const k of Object.keys(S.regions.counts)) {
+  const d = S.regions.counts[k].map(c => c / AREA), pos = d.filter(x => x > 0).sort((a, b) => a - b);
+  SCALES[k] = { d, lo: Math.log10(pos[Math.floor(0.02 * pos.length)]), hi: Math.log10(pos[pos.length - 1]),
+    median: pos[Math.floor(pos.length / 2)], max: pos[pos.length - 1] };
+}
+function shade(k, q) {
+  const s = SCALES[k], x = s.d[q];
+  const t = x > 0 ? Math.max(0, Math.min(1, (Math.log10(x) - s.lo) / (s.hi - s.lo))) : 0, v = Math.round(30 + 196 * t);
+  return `rgb(${v},${v},${v})`;
+}
+
+// faint background for the later steps: catalogued-source detections at nside 64, an equirectangular texture
+let TEX = null;
+(function loadTexture() {
+  const img = new Image();
+  img.onload = () => {
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+    const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, c.width, c.height).data, a = new Uint8Array(c.width * c.height);
+    for (let i = 0; i < a.length; i++) a[i] = d[4 * i];
+    TEX = { w: c.width, h: c.height, a }; requestRender();
+  };
+  img.src = S.texture.png;
+})();
+
+// ------------------------------------------------------------------ views
+const V_SOUTH = { c: vec(240, -38), zoom: 1 };
+const V_OBJ = { c: vec(228, -30), zoom: 0.98 };
+const V_BULGE = { c: GC, zoom: 2.4 };
+const V_FITS = { c: vec(252, -34), zoom: 1.25 };
+const cArc = meanDir(ARC);
+const POLE = (() => {   // the orbit's pole; the view sits 38 deg off the orbit plane so the orbit shows as an ellipse
+  const n = ORBIT.length / 3, k = Math.floor(n / 4), a = [ORBIT[0], ORBIT[1], ORBIT[2]], b = [ORBIT[3 * k], ORBIT[3 * k + 1], ORBIT[3 * k + 2]];
+  return norm([a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]);
+})();
+const cOrbit = [1, -1].map(sg => norm([0, 1, 2].map(j => Math.cos(38 * D2R) * cArc[j] + sg * Math.sin(38 * D2R) * POLE[j])))
+  .sort((p, q) => Math.abs(radec(p)[1] + 30) - Math.abs(radec(q)[1] + 30))[0];
+const cMission = meanDir(PATH, M0, M1), zMission = fitZoom(PATH, cMission, M0, M1, 0.78);
+const cAll = meanDir(PATH), zAll = fitZoom(PATH, cAll, 0, NP, 0.8);
+
+// ------------------------------------------------------------------ canvas
+const wrap = document.getElementById('wrap'), canvas = document.getElementById('sky'), ctx = canvas.getContext('2d');
+const tipEl = document.getElementById('tip');
+let W = 600, H = 600, dpr = 1, view = { ra: 240, dec: -38, zoom: 1 }, cur = 0, hits = [], regionPaths = null, lastB = null;
+let anim = null, queued = false;
+const toggles = { grid: true, gal: true, ecl: true };
+const reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+function frame() {
+  const a = view.ra * D2R, d = view.dec * D2R, ca = Math.cos(a), sa = Math.sin(a), cd = Math.cos(d), sd = Math.sin(d);
+  return { c: [cd * ca, cd * sa, sd], e: [-sa, ca, 0], n: [-sd * ca, -sd * sa, cd], R: 0.46 * Math.min(W, H) * view.zoom,
+    cx: W / 2, cy: H / 2 };
+}
+function pj(B, x, y, z) {   // screen x, y and depth (> 0: facing us)
+  return [B.cx - B.R * (x * B.e[0] + y * B.e[1] + z * B.e[2]), B.cy - B.R * (x * B.n[0] + y * B.n[1] + z * B.n[2]),
+    x * B.c[0] + y * B.c[1] + z * B.c[2]];
+}
+const pjv = (B, v) => pj(B, v[0], v[1], v[2]);
+const onScreen = (X, Y, m = 12) => X > -m && X < W + m && Y > -m && Y < H + m;
+
+function drawRegions(B, key, alpha, keepPaths) {
+  const paths = keepPaths ? new Array(REG.length) : null;
+  ctx.save(); ctx.globalAlpha = alpha; ctx.lineWidth = 0.8; ctx.lineJoin = 'round';
+  for (let q = 0; q < REG.length; q++) {
+    if (dot(REG_C[q], B.c) < -0.2) continue;
+    const P = REG[q], n = P.length / 3, path = new Path2D();
+    let front = false, x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let i = 0; i < n; i++) {
+      const x = P[3 * i], y = P[3 * i + 1], z = P[3 * i + 2];
+      let pe = -(x * B.e[0] + y * B.e[1] + z * B.e[2]), pn = x * B.n[0] + y * B.n[1] + z * B.n[2];
+      if (x * B.c[0] + y * B.c[1] + z * B.c[2] < 0) { const h = Math.hypot(pe, pn) || 1; pe /= h; pn /= h; } else front = true;
+      const X = B.cx + B.R * pe, Y = B.cy - B.R * pn;
+      x0 = Math.min(x0, X); x1 = Math.max(x1, X); y0 = Math.min(y0, Y); y1 = Math.max(y1, Y);
+      if (i) path.lineTo(X, Y); else path.moveTo(X, Y);
+    }
+    if (!front || x1 < 0 || x0 > W || y1 < 0 || y0 > H) continue;
+    path.closePath();
+    const col = shade(key, q); ctx.fillStyle = col; ctx.strokeStyle = col; ctx.fill(path); ctx.stroke(path);
+    if (paths) paths[q] = path;
+  }
+  ctx.restore();
+  return paths;
+}
+
+const off = document.createElement('canvas'), offCtx = off.getContext('2d');
+function drawTexture(B, alpha) {   // per-pixel inverse projection at reduced resolution, bilinear in the texture
+  if (!TEX) return false;
+  const sc = Math.min(1, 560 / Math.max(W, H)), w = Math.ceil(W * sc), h = Math.ceil(H * sc);
+  if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+  const img = offCtx.createImageData(w, h), px = img.data, R = B.R * sc, cx = B.cx * sc, cy = B.cy * sc;
+  const TW = TEX.w, TH = TEX.h, T = TEX.a, e = B.e, n = B.n, c = B.c;
+  for (let j = 0; j < h; j++) {
+    const pn = -(j + 0.5 - cy) / R;
+    for (let i = 0; i < w; i++) {
+      const pe = -(i + 0.5 - cx) / R, s2 = pe * pe + pn * pn;
+      if (s2 >= 1) continue;
+      const pc = Math.sqrt(1 - s2);
+      const x = pe * e[0] + pn * n[0] + pc * c[0], y = pe * e[1] + pn * n[1] + pc * c[1], z = pe * e[2] + pn * n[2] + pc * c[2];
+      let ra = Math.atan2(y, x); if (ra < 0) ra += 2 * Math.PI;
+      const u = ra / (2 * Math.PI) * TW - 0.5, v = (0.5 - Math.asin(Math.max(-1, Math.min(1, z))) / Math.PI) * TH - 0.5;
+      let u0 = Math.floor(u); const fu = u - u0; u0 = ((u0 % TW) + TW) % TW; const u1 = (u0 + 1) % TW;
+      let v0 = Math.floor(v); const fv = Math.max(0, Math.min(1, v - v0)); v0 = Math.max(0, Math.min(TH - 1, v0)); const v1 = Math.min(TH - 1, v0 + 1);
+      const t = (T[v0 * TW + u0] * (1 - fu) + T[v0 * TW + u1] * fu) * (1 - fv) + (T[v1 * TW + u0] * (1 - fu) + T[v1 * TW + u1] * fu) * fv;
+      const g = 30 + t * 196 / 255, k = 4 * (j * w + i);
+      px[k] = px[k + 1] = px[k + 2] = g; px[k + 3] = 255;
+    }
+  }
+  offCtx.putImageData(img, 0, 0);
+  ctx.save(); ctx.globalAlpha = alpha; ctx.imageSmoothingEnabled = true; ctx.drawImage(off, 0, 0, W, H); ctx.restore();
+  return true;
+}
+
+function strokePath(B, P, o, i0 = 0, i1 = P.length / 3) {
+  ctx.beginPath(); let pen = false;
+  for (let i = i0; i < i1; i++) {
+    const [X, Y, z] = pj(B, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
+    if (z <= 0) { pen = false; continue; }
+    if (!pen) { ctx.moveTo(X, Y); pen = true; } else ctx.lineTo(X, Y);
+  }
+  ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = o.cap || 'butt';
+  if (o.halo) {
+    ctx.strokeStyle = COL.halo; ctx.lineWidth = (o.width || 1) + (o.haloW ?? 3); ctx.globalAlpha = o.haloA ?? 1;
+    ctx.setLineDash([]); ctx.stroke(); ctx.globalAlpha = 1;
+  }
+  ctx.strokeStyle = o.color; ctx.lineWidth = o.width || 1; ctx.setLineDash(o.dash || []); ctx.globalAlpha = o.alpha ?? 1;
+  ctx.stroke(); ctx.restore();
+}
+
+function text(s, X, Y, o = {}) {
+  ctx.save(); ctx.font = `${o.weight || 400} ${o.size || 12}px system-ui, -apple-system, "Segoe UI", sans-serif`;
+  ctx.textAlign = o.align || 'left'; ctx.textBaseline = o.base || 'middle';
+  ctx.lineWidth = 3.5; ctx.lineJoin = 'round'; ctx.strokeStyle = COL.halo; ctx.strokeText(s, X, Y);
+  ctx.fillStyle = o.color || COL.ink; ctx.fillText(s, X, Y); ctx.restore();
+}
+
+function labelOnLine(B, P, s, ax, ay, o = {}) {   // label at the visible point of P nearest (ax, ay)
+  let best = null, bd = 1e18;
+  for (let i = 0; i < P.length / 3; i++) {
+    const [X, Y, z] = pj(B, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
+    if (z < 0.2 || X < 60 || X > W - 60 || Y < 34 || Y > H - 30) continue;
+    const d = (X - ax) ** 2 + (Y - ay) ** 2; if (d < bd) { bd = d; best = [X, Y]; }
+  }
+  if (best) text(s, best[0] + (o.dx ?? 6), best[1] + (o.dy ?? -10), o);
+}
+
+function dots(B, items, o, kind) {
+  ctx.save();
+  for (const it of items) {
+    const [X, Y, z] = pjv(B, it.v);
+    if (z <= 0 || !onScreen(X, Y)) continue;
+    ctx.beginPath(); ctx.arc(X, Y, o.r, 0, 2 * Math.PI);
+    if (o.ring) { ctx.globalAlpha = 1; ctx.lineWidth = 2 * o.ring; ctx.strokeStyle = COL.disc; ctx.stroke(); }
+    if (o.hollow) { ctx.globalAlpha = o.alpha ?? 1; ctx.lineWidth = o.hollow; ctx.strokeStyle = o.color; ctx.stroke(); }
+    else { ctx.globalAlpha = o.alpha ?? 1; ctx.fillStyle = o.color; ctx.fill(); }
+    if (kind) hits.push({ X, Y, r: o.r, kind, it });
+  }
+  ctx.restore();
+}
+
+function diamonds(B, items, o, kind) {
+  ctx.save();
+  for (const it of items) {
+    const [X, Y, z] = pjv(B, it.v);
+    if (z <= 0 || !onScreen(X, Y)) continue;
+    const s = o.size;
+    ctx.beginPath(); ctx.moveTo(X, Y - s); ctx.lineTo(X + s, Y); ctx.lineTo(X, Y + s); ctx.lineTo(X - s, Y); ctx.closePath();
+    ctx.lineWidth = 3; ctx.strokeStyle = COL.disc; ctx.stroke(); ctx.fillStyle = o.color; ctx.fill();
+    if (kind) hits.push({ X, Y, r: s, kind, it });
+  }
+  ctx.restore();
+}
+
+function arrowAlong(B, P, i, color) {   // arrowhead at P[i], pointing from P[i-1]
+  const [x1, y1, z1] = pj(B, P[3 * i], P[3 * i + 1], P[3 * i + 2]);
+  const [x0, y0] = pj(B, P[3 * (i - 1)], P[3 * (i - 1) + 1], P[3 * (i - 1) + 2]);
+  if (z1 <= 0) return;
+  const a = Math.atan2(y1 - y0, x1 - x0), s = 9;
+  ctx.save(); ctx.fillStyle = color; ctx.beginPath(); ctx.moveTo(x1 + s * Math.cos(a), y1 + s * Math.sin(a));
+  ctx.lineTo(x1 + s * Math.cos(a + 2.5), y1 + s * Math.sin(a + 2.5)); ctx.lineTo(x1 + s * Math.cos(a - 2.5), y1 + s * Math.sin(a - 2.5));
+  ctx.closePath(); ctx.fill(); ctx.restore();
+}
+
+// grid: meridians and parallels every 30, 10 or 2 deg by zoom; labels on the equator / central meridian or at the edges
+const GRIDS = {};
+function gridLines(step) {
+  if (GRIDS[step]) return GRIDS[step];
+  const lines = [], ds = Math.min(2, step / 2);
+  for (let ra = 0; ra < 360; ra += step) {
+    const pts = []; for (let d = -90; d <= 90 + 1e-9; d += ds) pts.push([ra, d]);
+    lines.push({ P: toVecs(pts), kind: 'ra', val: ra });
+  }
+  for (let dec = -90 + step; dec < 90 - 1e-9; dec += step) {
+    const pts = []; for (let r = 0; r <= 360 + 1e-9; r += ds) pts.push([r, dec]);
+    lines.push({ P: toVecs(pts), kind: 'dec', val: dec });
+  }
+  return (GRIDS[step] = lines);
+}
+function drawGrid(B) {
+  const step = view.zoom < 2.2 ? 30 : view.zoom < 7 ? 10 : 2, lines = gridLines(step);
+  ctx.save(); ctx.strokeStyle = 'rgba(150,150,150,0.30)'; ctx.lineWidth = 0.8;
+  const bottom = H - 30, left = 14, labels = [];
+  for (const L of lines) {
+    ctx.beginPath(); let pen = false, prev = null;
+    for (let i = 0; i < L.P.length / 3; i++) {
+      const p = pj(B, L.P[3 * i], L.P[3 * i + 1], L.P[3 * i + 2]);
+      if (p[2] <= 0) { pen = false; prev = null; continue; }
+      if (!pen) { ctx.moveTo(p[0], p[1]); pen = true; } else ctx.lineTo(p[0], p[1]);
+      if (step !== 30 && prev) {   // edge labels where a line crosses the bottom (RA) or the left edge (Dec)
+        if (L.kind === 'ra' && (prev[1] - bottom) * (p[1] - bottom) < 0) {
+          const t = (bottom - prev[1]) / (p[1] - prev[1]), X = prev[0] + t * (p[0] - prev[0]);
+          if (X > 40 && X < W - 60) labels.push([`${L.val}°`, X, bottom + 12, 'center']);
+        }
+        if (L.kind === 'dec' && (prev[0] - left) * (p[0] - left) < 0) {
+          const t = (left - prev[0]) / (p[0] - prev[0]), Y = prev[1] + t * (p[1] - prev[1]);
+          if (Y > 40 && Y < H - 50) labels.push([`${minus(L.val)}°`, left + 2, Y - 8, 'left']);
+        }
+      }
+      prev = p;
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+  if (step === 30) {
+    for (let ra = 0; ra < 360; ra += 30) {
+      const [X, Y, z] = pjv(B, vec(ra, 0));
+      if (z > 0.3 && onScreen(X, Y, -20)) text(`${ra}°`, X, Y + 9, { size: 11, color: COL.ink2, align: 'center' });
+    }
+    for (let dec = -60; dec <= 60; dec += 30) {
+      if (!dec) continue;
+      const [X, Y, z] = pjv(B, vec(view.ra, dec));
+      if (z > 0.3 && onScreen(X, Y, -20)) text(`${minus(dec)}°`, X + 4, Y - 8, { size: 11, color: COL.ink2 });
+    }
+  } else {
+    labels.forEach(([s, X, Y, al]) => text(s, X, Y, { size: 11, color: COL.ink2, align: al }));
+  }
+}
+
+function render() {
+  queued = false;
+  const B = frame(); lastB = B;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  ctx.beginPath(); ctx.arc(B.cx, B.cy, B.R, 0, 2 * Math.PI); ctx.fillStyle = COL.disc; ctx.fill();
+  hits = []; regionPaths = null;
+  const st = STEPS[cur];
+  if (st.map) regionPaths = drawRegions(B, st.map, 1, true);
+  else if (!drawTexture(B, st.bg ?? 0.45)) drawRegions(B, 'all', 0.25, false);
+  if (toggles.grid) drawGrid(B);
+  if (toggles.gal) {
+    strokePath(B, GAL, { color: '#d8d8d8', width: 1.3, dash: [7, 5], halo: true, haloW: 2.2, haloA: 0.7 });
+    labelOnLine(B, GAL, 'Galactic plane', B.cx - 0.5 * Math.min(W, H) * 0.46, B.cy - 0.3 * Math.min(W, H) * 0.46, { size: 12, color: COL.ink });
+    const [gx, gy, gz] = pjv(B, GC);
+    if (gz > 0 && onScreen(gx, gy, -10) && view.zoom < 6) {
+      ctx.save(); ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.3;
+      ctx.beginPath(); ctx.moveTo(gx - 6, gy); ctx.lineTo(gx + 6, gy); ctx.moveTo(gx, gy - 6); ctx.lineTo(gx, gy + 6); ctx.stroke(); ctx.restore();
+      if (cur < 9 && cur !== 5) text('Galactic centre', gx + 9, gy + 11, { size: 12 });
+    }
+  }
+  if (toggles.ecl) {
+    strokePath(B, ECL, { color: '#d8d8d8', width: 1.4, dash: [1.5, 4], halo: true, haloW: 2.2, haloA: 0.7 });
+    labelOnLine(B, ECL, 'Ecliptic', B.cx + 0.55 * Math.min(W, H) * 0.46, B.cy - 0.55 * Math.min(W, H) * 0.46, { size: 12, color: COL.ink });
+  }
+  st.draw && st.draw(B);
+  ctx.beginPath(); ctx.arc(B.cx, B.cy, B.R, 0, 2 * Math.PI); ctx.strokeStyle = COL.limb; ctx.lineWidth = 1; ctx.stroke();
+}
+function requestRender() { if (!queued) { queued = true; requestAnimationFrame(render); } }
+
+// ------------------------------------------------------------------ step drawings
+function drawRaw(B) { dots(B, RAW, { r: 1.7, color: COL.ink, alpha: 0.85 }, 'raw'); }
+function drawFits(B) {
+  dots(B, FAILED, { r: 1.8, color: COL.grey, alpha: 0.75 }, 'fail');
+  dots(B, OBJ, { r: 4.5, color: COL.ink, hollow: 1.6, ring: 1 }, 'obj');
+}
+function pathHits(B, o) {
+  for (let i = 0; i < o.P.length / 3; i += 6) {
+    const [X, Y, z] = pj(B, o.P[3 * i], o.P[3 * i + 1], o.P[3 * i + 2]);
+    if (z > 0 && onScreen(X, Y)) hits.push({ X, Y, r: 3, kind: 'obj', it: o });
+  }
+}
+function labelObj(B, o, s, col) {
+  const k = Math.floor(o.P.length / 6), [X, Y, z] = pj(B, o.P[3 * k], o.P[3 * k + 1], o.P[3 * k + 2]);
+  if (z > 0.1 && onScreen(X, Y, -30)) text(s, X + 8, Y - 9, { size: 12, color: col || COL.ink, weight: col ? 600 : 400 });
+}
+function drawObjects(B, colourKnown) {
+  for (const o of OBJ) {
+    const isNew = o === NEW, isEd = o === ED;
+    const color = !colourKnown ? COL.ink : isNew ? COL.blue : isEd ? COL.orange : COL.grey;
+    const width = !colourKnown ? 1.5 : isNew ? 2.4 : isEd ? 2 : 1.4;
+    strokePath(B, o.P, { color, width, cap: 'round', halo: true, haloW: 1.6, haloA: 0.8 });
+    pathHits(B, o);
+  }
+  if (!colourKnown) NAMED.forEach(o => labelObj(B, o, o.label));
+  else { labelObj(B, ED, '2026 ED138'); labelObj(B, NEW, 'new candidate'); }
+}
+function drawOrbit(B) {
+  strokePath(B, ORBIT, { color: COL.blue, width: 1.4, halo: true });
+  strokePath(B, ARC, { color: COL.blue, width: 4.5, halo: true, cap: 'round' });
+  arrowAlong(B, ARC, ARC.length / 3 - 1, COL.blue);
+  const k = Math.floor(ARC.length / 6), [X, Y, z] = pj(B, ARC[3 * k], ARC[3 * k + 1], ARC[3 * k + 2]);
+  if (z > 0) text('seen by Gaia, 2014–2020', X + 12, Y + 14, { size: 12, weight: 600 });
+  let far = null, fd = -1;   // label the orbit where it is farthest (on screen) from the Gaia arc
+  for (let i = 0; i < ORBIT.length / 3; i += 4) {
+    const [ox, oy, oz] = pj(B, ORBIT[3 * i], ORBIT[3 * i + 1], ORBIT[3 * i + 2]);
+    if (oz < 0.35 || ox < 60 || ox > W - 260 || oy < 40 || oy > H - 40) continue;
+    const d = Math.hypot(ox - X, oy - Y); if (d > fd) { fd = d; far = [ox, oy]; }
+  }
+  if (far) text(`its orbit, i = ${C.elements.i_deg.toFixed(1)}° to the ecliptic`, far[0] + 10, far[1] - 12, { size: 12 });
+  pathHits(B, Object.assign(NEW, {}));
+}
+function yearTicks(B, i0, i1) {
+  for (const y of C.years) {
+    if (y.k <= i0 || y.k >= i1 - 1) continue;
+    const a = pj(B, PATH[3 * (y.k - 1)], PATH[3 * (y.k - 1) + 1], PATH[3 * (y.k - 1) + 2]);
+    const b = pj(B, PATH[3 * (y.k + 1)], PATH[3 * (y.k + 1) + 1], PATH[3 * (y.k + 1) + 2]);
+    const [X, Y, z] = pj(B, PATH[3 * y.k], PATH[3 * y.k + 1], PATH[3 * y.k + 2]);
+    if (z <= 0 || !onScreen(X, Y)) continue;
+    let nx = -(b[1] - a[1]), ny = b[0] - a[0]; const h = Math.hypot(nx, ny) || 1; nx /= h; ny /= h;
+    if (ny > 0) { nx = -nx; ny = -ny; }
+    ctx.save(); ctx.strokeStyle = COL.ink; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(X, Y); ctx.lineTo(X + 7 * nx, Y + 7 * ny); ctx.stroke(); ctx.restore();
+    text(String(y.year), X + 17 * nx, Y + 17 * ny, { size: 12, align: 'center' });
+  }
+}
+function drawRecord(B) {
+  strokePath(B, PATH, { color: COL.blue, width: 1.4, alpha: 0.9 }, M0, M1);
+  yearTicks(B, M0, M1);
+  dots(B, DETS, { r: 3.4, color: COL.blue, ring: 1.2 }, 'det');
+}
+function drawDecam(B) {
+  strokePath(B, PATH, { color: COL.blue, width: 1.4, alpha: 0.9 });
+  yearTicks(B, 0, NP);
+  dots(B, DETS, { r: 2.6, color: COL.blue, ring: 1 }, 'det');
+  diamonds(B, DECAM, { size: 6.5, color: COL.aqua }, 'decam');
+  for (const g of NIGHTS) {
+    const [X, Y, z] = pjv(B, g.items[0].v); if (z <= 0 || !onScreen(X, Y)) continue;
+    const bands = g.days.map(d => `${d.slice(5)} ${[...new Set(g.items.filter(i => i.utc.startsWith(d)).map(i => i.band))].join('+')}`);
+    text(`DECam ${g.day.slice(0, 4)}: ${bands.join(', ')}`, X + 10, Y + 16, { size: 12, weight: 600 });
+  }
+}
+
+// ------------------------------------------------------------------ insets
+function insetTracklet() {
+  const T = C.tracklet, w = 360, h = 190, cxp = w / 2 - 20, cyp = h / 2;
+  const m = Math.max(...T.east.map(Math.abs), ...T.north.map(Math.abs)) * 1.3, k = Math.min((w - 140) / (2 * m), (h - 40) / (2 * m));
+  const X = e => cxp - k * e, Y = n => cyp - k * n, n = T.hours.length;
+  const sep = Math.hypot(T.east[n - 1] - T.east[0], T.north[n - 1] - T.north[0]), dt = T.hours[n - 1] - T.hours[0];
+  let ux = X(T.east[n - 1]) - X(T.east[0]), uy = Y(T.north[n - 1]) - Y(T.north[0]); const L = Math.hypot(ux, uy); ux /= L; uy /= L;
+  let s = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${n} detections of one tracklet on a straight line">`;
+  s += `<line x1="${X(T.east[0]) - 22 * ux}" y1="${Y(T.north[0]) - 22 * uy}" x2="${X(T.east[n - 1]) + 22 * ux}" y2="${Y(T.north[n - 1]) + 22 * uy}" stroke="${COL.blue}" stroke-width="1.3" stroke-dasharray="4 3"/>`;
+  T.hours.forEach((hr, i) => {
+    const x = X(T.east[i]), y = Y(T.north[i]);
+    s += `<circle cx="${x}" cy="${y}" r="5" fill="${COL.blue}" stroke="${COL.disc}" stroke-width="2"/>`;
+    s += `<text x="${x + 11 * uy + 2}" y="${y - 11 * ux + 4}" fill="${COL.ink}" font-size="12">${hr.toFixed(1)} h</text>`;
+  });
+  const bx = 18, by = h - 16, five = 5 * k;
+  s += `<line x1="${bx}" y1="${by}" x2="${bx + five}" y2="${by}" stroke="${COL.ink2}" stroke-width="2"/><text x="${bx + five + 6}" y="${by + 4}" fill="${COL.ink2}" font-size="11.5">5″</text>`;
+  const ax = w - 40, ay = 34;
+  s += `<line x1="${ax}" y1="${ay}" x2="${ax}" y2="${ay - 20}" stroke="${COL.ink2}" stroke-width="1.3"/><text x="${ax}" y="${ay - 24}" fill="${COL.ink2}" font-size="11.5" text-anchor="middle">N</text>`;
+  s += `<line x1="${ax}" y1="${ay}" x2="${ax - 20}" y2="${ay}" stroke="${COL.ink2}" stroke-width="1.3"/><text x="${ax - 25}" y="${ay + 4}" fill="${COL.ink2}" font-size="11.5" text-anchor="end">E</text>`;
+  s += '</svg>';
+  return `<figure class="inset" style="margin:12px 0 2px">${s}<figcaption>One of the candidate's tracklets, ${T.utc} UTC:
+    ${n} detections over ${dt.toFixed(1)} h on one line, moving ${(sep / dt).toFixed(1)}″ per hour. Each is a
+    detection in step 4; their spacing gives the velocity.</figcaption></figure>`;
+}
+function insetCut() {
+  const w = 360, h = 210, l = 44, r = 10, t = 10, b = 34, vmax = Math.max(40, ...OBJ.map(o => o.visits)) + 2;
+  const X = v => l + (w - l - r) * v / vmax, Y = rms => t + (h - t - b) * (1 - (Math.log10(Math.max(0.01, Math.min(10, rms))) + 2) / 3);
+  let s = `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="Orbit fits: rms against visits, with the pass box">`;
+  s += `<rect x="${X(6)}" y="${Y(0.3)}" width="${X(vmax) - X(6)}" height="${Y(0.01) - Y(0.3)}" fill="rgba(51,140,237,0.12)" stroke="${COL.blue}" stroke-dasharray="4 3" stroke-width="1"/>`;
+  [0.01, 0.1, 1, 10].forEach(v => { s += `<line x1="${l}" x2="${w - r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2a2a2a"/><text x="${l - 6}" y="${Y(v) + 4}" fill="${COL.ink2}" font-size="11" text-anchor="end">${v}″</text>`; });
+  for (let v = 0; v <= vmax; v += 10) s += `<text x="${X(v)}" y="${h - b + 16}" fill="${COL.ink2}" font-size="11" text-anchor="middle">${v}</text>`;
+  s += `<text x="${(l + w - r) / 2}" y="${h - 4}" fill="${COL.ink2}" font-size="11.5" text-anchor="middle">visits</text>`;
+  s += `<text x="12" y="${(t + h - b) / 2}" fill="${COL.ink2}" font-size="11.5" text-anchor="middle" transform="rotate(-90 12 ${(t + h - b) / 2})">rms of the fit</text>`;
+  FAILED.forEach(f => { s += `<circle cx="${(X(f.visits) + (f.ra % 1 - 0.5) * 3).toFixed(1)}" cy="${Y(f.rms).toFixed(1)}" r="1.6" fill="${COL.grey}" opacity="0.55"/>`; });
+  OBJ.forEach(o => { s += `<circle cx="${X(o.visits).toFixed(1)}" cy="${Y(o.rms).toFixed(1)}" r="${o === NEW ? 4 : 2.8}" fill="${o === NEW ? COL.blue : COL.ink}" stroke="${COL.disc}" stroke-width="1"/>`; });
+  s += `<text x="${X(vmax) - 4}" y="${Y(0.3) - 6}" fill="${COL.ink}" font-size="11.5" text-anchor="end">pass: ≥ 6 visits, rms ≤ 0.3″</text>`;
+  s += '</svg>';
+  return `<figure class="inset" style="margin:12px 0 2px">${s}<figcaption>Grey: failed fits (${fmt(F.failed_kept)} of
+    ${fmt(F.failed_all)}). White: the ${F.objects} objects; blue: the new one. Arc, a bound orbit and distance are also
+    required.</figcaption></figure>`;
+}
+function insetRecovery() {
+  const rows = S.recovery.map(x => `<tr><td>${x.lo === 17.5 ? '&lt; ' + x.hi : x.lo + '–' + x.hi}</td><td>${x.known}</td><td>${x.recovered}</td><td>${pct(x.recovered, x.known)}</td></tr>`).join('');
+  return `<div class="inset"><table><thead><tr><th>predicted G</th><th>known TNOs</th><th>found</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="cap">Known TNOs at 30–150 au that Gaia could detect, by brightness mid-mission, and how many the
+    search found. The new object has G ${C.g.toFixed(2)}.</div></div>`;
+}
+function insetFacts() {
+  const D = C.D, r = x => Math.round(x / 10) * 10;
+  return `<div class="inset"><dl>
+    <dt>Distance</dt><dd>${C.r.toFixed(1)} au (2014–2020)</dd>
+    <dt>Orbit</dt><dd>a ${C.elements.a_au.toFixed(2)} au, e ${C.elements.e.toFixed(3)}, i ${C.elements.i_deg.toFixed(1)}°; one revolution ${Math.round(C.period_yr)} yr</dd>
+    <dt>Brightness</dt><dd>G ${C.g.toFixed(2)} (Gaia); H<sub>V</sub> ${C.H_V.toFixed(2)} ± ${C.H_V_err.toFixed(2)}</dd>
+    <dt>Size</dt><dd>about ${Math.round(D.median / 50) * 50} km (${r(D.lo68)}–${r(D.hi68)} km over the albedos of hot classical TNOs)</dd>
+    <dt>Not in</dt><dd>MPC Distant.txt, JPL Small-Body Database, MPC Isolated Tracklet File, Gaia DR4's Solar System
+      tables, the DECam RSI and “Vibe Discovery” candidate lists</dd></dl></div>`;
+}
+function insetChance() {
+  const c = C.chance;
+  return `<div class="inset"><b>Could it be chance?</b> The same orbit, moved to ${fmt(c.n)} nearby places 30–600″
+    away, collects detections of similar brightness within ${c.tol}″ of its path:
+    <table style="margin-top:6px"><tbody>
+    <tr><td>real orbit</td><td><b>${c.real}</b></td></tr>
+    <tr><td>moved copies, mean</td><td>${c.mean}</td></tr>
+    <tr><td>moved copies, most</td><td>${c.most} (${fmt(c.hist[1] || 0)} copies with 1, ${fmt(c.hist[0])} with 0)</td></tr>
+    </tbody></table></div>`;
+}
+function insetDecam() {
+  const rows = DECAM.map(d => `<tr><td>${d.utc.slice(0, 10)}</td><td>${d.band}</td><td>${d.exp} s</td><td>${d.snr}</td><td>${d.off.toFixed(3)}″</td></tr>`).join('');
+  return `<div class="inset"><table><thead><tr><th>night (UTC)</th><th>band</th><th>exposure</th><th>S/N</th><th>off orbit</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="cap">Offsets from the Gaia + DECam orbit. DECam positions measured against Gaia DR4 stars.</div></div>`;
+}
+
+// ------------------------------------------------------------------ steps
+const el = C.elements, kept = SCALES.kept;
+const decFirst = DECAM.map(d => d.utc).sort()[0], arcYr = (Date.parse(C.summary.last.replace(' ', 'T') + 'Z') - Date.parse(decFirst.replace(' ', 'T') + 'Z')) / (365.25 * 864e5);
+const LEG = {
+  map: k => ({ type: 'map', key: k }),
+  raw: { type: 'dot', color: COL.ink, label: 'Linked track, at its anchor tracklet' },
+  fail: { type: 'dot', color: COL.grey, label: 'Orbit fit failed' },
+  pass: { type: 'ring', color: COL.ink, label: 'Passing orbit (40 objects)' },
+  obj: { type: 'line', color: COL.ink, width: 2, label: 'Path of an object, 2014–2020' },
+  known: { type: 'line', color: COL.grey, width: 2, label: 'Known (MPC)' },
+  ed: { type: 'line', color: COL.orange, width: 2.5, label: '2026 ED138 (found by Rubin in 2026)' },
+  nw: { type: 'line', color: COL.blue, width: 3, label: 'New: in no catalogue' },
+  orbit: { type: 'line', color: COL.blue, width: 1.5, label: 'Its orbit, one revolution, seen from the Sun' },
+  arc: { type: 'line', color: COL.blue, width: 4.5, label: 'The part Gaia saw, 2014–2020' },
+  det: { type: 'dot', color: COL.blue, label: 'Gaia detection' },
+  path: { type: 'line', color: COL.blue, width: 1.5, label: 'Path from the orbit' },
+  decam: { type: 'diamond', color: COL.aqua, label: 'DECam detection' },
+};
+const STEPS = [
+  { group: 'funnel', label: 'All detections', count: F.all, map: 'all', view: V_SOUTH,
+    title: 'Every detection Gaia made',
+    big: `${fmt(F.all)} <small>detections</small>`,
+    body: `<p>Gaia DR4's on-board detections with on-board G 17.5 to 21, July 2014 to January 2020. Gaia keeps a small
+      window around everything it detects as it scans the sky.</p>
+      <p>Each cell of the sphere is one sky region of ${Math.round(AREA)} deg², shaded by its detections per square
+      degree. The bright band is the Milky Way. Over 90 % of these detections belong to a catalogued source.</p>`,
+    legend: [LEG.map('all')], alt: 'All-sky map of Gaia detections per square degree; the Milky Way is the bright band.' },
+  { group: 'funnel', label: 'Not a catalogued source', count: F.uncatalogued, map: 'uncatalogued', view: V_SOUTH,
+    title: 'Not a catalogued source',
+    big: `${fmt(F.uncatalogued)} <small>left &middot; ${pct(F.uncatalogued, F.all)}</small>`,
+    body: `<p class="rule">Removed: detections within 0.6″ of a Gaia DR4 catalogue source seen in at least two
+      semesters, moved to the detection's date by its proper motion.</p>
+      <p>A TNO is never in the same place twice, so it cannot be one of these sources. Catalogue entries seen in only one
+      semester are not used: such an entry could be a moving body itself.</p>`,
+    legend: [LEG.map('uncatalogued')], alt: 'Map of the detections without a catalogue match.' },
+  { group: 'funnel', label: 'Not stationary', count: F.moving, map: 'moving', view: V_SOUTH,
+    title: 'Not stationary',
+    big: `${fmt(F.moving)} <small>left &middot; ${pct(F.moving, F.uncatalogued)}</small>`,
+    body: `<p class="rule">Removed: detections with two or more other detections within 1″ on dates more than 2 days
+      apart.</p>
+      <p>A body at 30–150 au moves 0.3–5″ per hour as Gaia sees it, so two days later it is 14″ to 4′
+      away. Whatever keeps reappearing at the same place is not a TNO.</p>`,
+    legend: [LEG.map('moving')], alt: 'Map of the detections that are not stationary.' },
+  { group: 'funnel', label: 'Unmasked and isolated', count: F.kept, map: 'kept', view: V_SOUTH,
+    title: 'Unmasked and isolated',
+    big: `${fmt(F.kept)} <small>left &middot; ${pct(F.kept, F.moving)}</small>`,
+    body: `<p class="rule">Removed: detections inside bright-star masks (Gaia catalogue and Yale Bright Star Catalogue),
+      and detections with another moving detection of the same transit within 3″.</p>
+      <p>These are the detections the TNO search starts from. Per square degree, the densest region has
+      ${Math.round(kept.max / kept.median)} times as many as the median region.</p>`,
+    legend: [LEG.map('kept')], alt: 'Map of the unmasked, isolated moving detections.' },
+  { group: 'funnel', label: 'Tracklets', count: F.tracklets, map: 'tracklets', view: V_SOUTH,
+    title: 'Tracklets: motion within one visit',
+    big: `${fmt(F.tracklets)} <small>tracklets, from ${fmt(F.seeds)} pairs</small>`,
+    body: `<p>On each visit Gaia's two fields of view sweep over a place in turn, 1.8 h and then 4.2 h apart, sometimes for
+      several revolutions. A TNO moves measurably in that time.</p>
+      <p class="rule">Paired: detections 0.9–8.5 h apart whose shift fits a body at 30–150 au and whose G agree
+      within 0.5 mag. Kept: groups of 2–10 detections within 0.4 days on a straight line (to 0.35″). Each tracklet
+      has a position and an angular velocity.</p>${insetTracklet()}`,
+    legend: [LEG.map('tracklets')], alt: 'Map of tracklets per square degree.' },
+  { group: 'funnel', label: 'Linked tracks', count: F.raw_tracks, view: V_BULGE, bg: 0.32, draw: drawRaw,
+    title: 'Linked tracks: one body across a year',
+    big: `${fmt(F.raw_tracks)} <small>tracks</small>`,
+    body: `<p class="rule">Each tracklet is an anchor. Partners up to a year away must fit its line of positions and its
+      velocity for one common distance r. Both are linear in s = 1/r, so each test gives an interval in s and no grid of
+      trial distances is needed. A track needs tracklets from at least 4 visits.</p>
+      <p>Each dot is one track, at its anchor tracklet. ${fmt(F.raw_near_gc)} of them
+      (${pct(F.raw_near_gc, F.raw_tracks)}) lie within 15° of the Galactic centre, where tracklets are so dense that
+      chance alignments happen. Zoom out to see the rest.</p>`,
+    legend: [LEG.raw], alt: 'Raw linked tracks; nearly all crowd around the Galactic centre.' },
+  { group: 'funnel', label: 'Orbits that fit', count: F.passed, view: V_FITS, bg: 0.35, draw: drawFits,
+    title: 'Orbits over the whole mission',
+    big: `${F.passed} <small>pass, of ${fmt(F.fitted)} tracks fitted</small>`,
+    body: `<p>Each track gets an orbit around the Sun (two-body, with light time and Gaia's own orbit). The orbit predicts
+      where the body was over the whole mission; tracklets found along that path are added and the orbit is refitted.</p>
+      <p class="rule">Passes with at least 6 visits over at least 0.9 yr, rms ≤ 0.3″, and a bound orbit at
+      25–200 au.</p>
+      <p>Every passing orbit turned out to belong to a real body: none of the chance tracks survived. Tracks not fitted
+      had a poor first fit (rms over 5″) or shared most of their tracklets with an orbit already accepted.</p>${insetCut()}`,
+    legend: [LEG.fail, LEG.pass], alt: 'Failed orbit fits near the Galactic centre and the objects that passed.' },
+  { group: 'funnel', label: 'Distinct objects', count: F.objects, view: V_OBJ, bg: 0.38, draw: B => drawObjects(B, false),
+    title: 'Distinct objects',
+    big: `${F.objects} <small>objects</small>`,
+    body: `<p class="rule">Passing orbits that share at least half their tracklets are the same body: ${F.passed} orbits
+      merge into ${F.objects} objects.</p>
+      <p>Each line is one object's path across the sky during Gaia's mission, from its orbit. The small loops are
+      parallax: Gaia goes round the Sun once a year. Drag the sphere to see the objects on the far side.</p>`,
+    legend: [LEG.obj], alt: 'Paths of the 40 objects over the mission.' },
+  { group: 'funnel', label: 'In no catalogue', count: F.new, view: V_OBJ, bg: 0.38, draw: B => drawObjects(B, true),
+    title: 'Known or new',
+    big: `${F.new} <small>new &middot; ${F.known} known</small>`,
+    body: `<p class="rule">Each orbit is compared with every MPC orbit of a distant object (Distant.txt of 2026-12-03):
+      known if within 0.25° on the sky and 15 % in distance.</p>
+      <p>${F.known} match. One of them, <b>2026 ED138</b>, was discovered by the Rubin Observatory in 2026; Gaia had it
+      from 2014 to 2019. One object matches nothing: the <b>new candidate</b>.</p>${insetRecovery()}`,
+    legend: [LEG.known, LEG.ed, LEG.nw], alt: 'Known objects in grey, 2026 ED138 in orange, the new candidate in blue.' },
+  { group: 'follow', label: 'Its orbit', countText: `i ${el.i_deg.toFixed(1)}°`, view: { c: cOrbit, zoom: 1 }, bg: 0.4, draw: drawOrbit,
+    title: "The new object's orbit",
+    big: `a ${el.a_au.toFixed(2)} au <small>&middot; e ${el.e.toFixed(3)} &middot; i ${el.i_deg.toFixed(1)}°</small>`,
+    body: `<p>Its orbit drawn around the sky: one revolution (${Math.round(C.period_yr)} years) as seen from the Sun, tilted
+      ${el.i_deg.toFixed(1)}° to the ecliptic. The thick part is what Gaia watched in 2014–2020: the southern
+      Milky Way, about 40° from the ecliptic, outside the footprints of most TNO surveys.</p>${insetFacts()}`,
+    legend: [LEG.orbit, LEG.arc], alt: "The candidate's orbit around the sky; Gaia saw it in the southern Milky Way." },
+  { group: 'follow', label: 'Full Gaia record', countText: `${C.summary.detections} detections`, view: { c: cMission, zoom: zMission }, bg: 0.42, draw: drawRecord,
+    title: 'Its full Gaia record',
+    big: `${C.summary.detections} <small>detections in ${C.summary.visits} visits</small>`,
+    body: `<p>From ${C.summary.first.slice(0, 10)} to ${C.summary.last.slice(0, 10)}. The orbit stage used
+      ${C.summary.in_linked_tracklets} of them; looking along the orbit finds the rest (single detections, and visits
+      with more than 10 detections in one group, when Gaia crossed the place on several revolutions in a row). One orbit
+      fits all ${C.summary.detections} to ${C.summary.rms_arcsec}″ rms.</p>${insetChance()}`,
+    legend: [LEG.det, LEG.path], alt: 'Close-up of the 2014-2020 path with all Gaia detections.' },
+  { group: 'follow', label: 'Recovered in DECam', countText: `${N_NIGHTS} nights`, view: { c: cAll, zoom: zAll }, bg: 0.42, draw: drawDecam,
+    title: 'Recovered in archival DECam images',
+    big: `${N_NIGHTS} <small>nights, ${decFirst.slice(0, 4)}–${DECAM.map(d => d.utc).sort().pop().slice(0, 4)}</small>`,
+    body: `<p>The Gaia orbit predicted where the object should be in archival images from the Dark Energy Camera in Chile.
+      It is there on ${N_NIGHTS} nights, where the DECaPS catalogue has no static source.</p>
+      <p>The ${decFirst.slice(0, 4)} images extend the arc to ${arcYr.toFixed(1)} years. An orbit fitted to the DECam
+      positions alone predicts all ${C.summary.detections} Gaia detections to 0.2″ rms.</p>${insetDecam()}`,
+    legend: [LEG.decam, LEG.det, LEG.path], alt: 'DECam detections on the extended path, 2013-2020.' },
+];
+
+// ------------------------------------------------------------------ UI
+const stepsEl = document.getElementById('steps'), legendEl = document.getElementById('legend');
+const prevBtn = document.getElementById('prev'), nextBtn = document.getElementById('next');
+(function buildSteps() {
+  let html = '', group = null;
+  STEPS.forEach((s, i) => {
+    if (s.group !== group) {
+      if (group === 'funnel') html += '<li class="note">Bars: log scale, from 1 to 134 billion.</li>';
+      html += `<li class="group">${s.group === 'funnel' ? 'The search' : 'Checking the new object'}</li>`; group = s.group;
+    }
+    const w = s.count != null ? 100 * Math.log10(s.count) / Math.log10(F.all) : 0;
+    html += `<li><button class="step" data-i="${i}"><span class="n">${i + 1}</span><span class="lab">${s.label}</span>
+      <span class="cnt">${s.count != null ? fmt(s.count) : s.countText}</span>${s.count != null ? `<span class="bar" aria-hidden="true"><i style="width:${w.toFixed(1)}%"></i></span>` : ''}</button></li>`;
+  });
+  stepsEl.innerHTML = html;
+  stepsEl.addEventListener('click', e => { const b = e.target.closest('.step'); if (b) showStep(+b.dataset.i); });
+})();
+
+function swatch(it) {
+  if (it.type === 'map') {
+    const s = SCALES[it.key], mid = (s.lo + s.hi) / 2, what = it.key === 'tracklets' ? 'Tracklets' : 'Detections';
+    return `<div class="item"><div class="gradwrap"><div class="grad"></div><div class="ticks"><span>${dens(10 ** s.lo)}</span><span>${dens(10 ** mid)}</span><span>${dens(10 ** s.hi)}</span></div></div>
+      <span>${what} per deg² in each region (log scale)</span></div>`;
+  }
+  let g = '';
+  if (it.type === 'dot') g = `<circle cx="9" cy="7" r="3.5" fill="${it.color}"/>`;
+  if (it.type === 'ring') g = `<circle cx="9" cy="7" r="4.5" fill="none" stroke="${it.color}" stroke-width="1.6"/>`;
+  if (it.type === 'diamond') g = `<path d="M9 1 L15 7 L9 13 L3 7 Z" fill="${it.color}"/>`;
+  if (it.type === 'line') g = `<line x1="1" y1="7" x2="17" y2="7" stroke="${it.color}" stroke-width="${it.width}" stroke-linecap="round"/>`;
+  return `<div class="item"><svg width="18" height="14" aria-hidden="true">${g}</svg><span>${it.label}</span></div>`;
+}
+const BG_LEG = () => STEPS[cur].map ? '' : `<div class="item"><svg width="18" height="14" aria-hidden="true"><rect x="1" y="2" width="16" height="10" rx="2" fill="url(#bgg)"/><defs><linearGradient id="bgg"><stop offset="0" stop-color="#1e1e1e"/><stop offset="1" stop-color="#707070"/></linearGradient></defs></svg><span>Background: detections of catalogued sources, for orientation</span></div>`;
+const GRID_LEG = () => toggles.grid ? '<div class="item"><span>Grid: RA and Dec in degrees; east is left, as on the sky</span></div>' : '';
+const LINES_LEG = () => BG_LEG() + GRID_LEG() + (toggles.gal ? `<div class="item"><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="#d0d0d0" stroke-width="1.3" stroke-dasharray="7 5"/></svg><span>Galactic plane</span></div>` : '')
+  + (toggles.ecl ? `<div class="item"><svg width="22" height="14" aria-hidden="true"><line x1="1" y1="7" x2="21" y2="7" stroke="#d0d0d0" stroke-width="1.4" stroke-dasharray="1.5 4"/></svg><span>Ecliptic</span></div>` : '');
+
+function showStep(i, fly = true) {
+  cur = Math.max(0, Math.min(STEPS.length - 1, i));
+  const s = STEPS[cur];
+  stepsEl.querySelectorAll('.step').forEach(b => {
+    if (+b.dataset.i === cur) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
+  cardEl.innerHTML = `<div class="kicker">Step ${cur + 1} of ${STEPS.length}</div><h2>${s.title}</h2><div class="big">${s.big}</div>${s.body}`;
+  legendEl.innerHTML = s.legend.map(swatch).join('') + LINES_LEG();
+  canvas.setAttribute('aria-label', s.alt);
+  prevBtn.disabled = cur === 0; nextBtn.disabled = cur === STEPS.length - 1;
+  hideTip();
+  if (fly) flyTo(s.view); else setView(s.view.c, s.view.zoom);
+  try { history.replaceState(null, '', '#step-' + (cur + 1)); } catch (e) { /* file:// in some browsers */ }
+}
+prevBtn.addEventListener('click', () => showStep(cur - 1));
+nextBtn.addEventListener('click', () => showStep(cur + 1));
+document.addEventListener('keydown', e => {
+  if (e.target.closest && e.target.closest('input, textarea, select')) return;
+  if (e.key === 'ArrowRight') { showStep(cur + 1); e.preventDefault(); }
+  if (e.key === 'ArrowLeft') { showStep(cur - 1); e.preventDefault(); }
+});
+for (const [id, k] of [['t-grid', 'grid'], ['t-gal', 'gal'], ['t-ecl', 'ecl']]) {
+  document.getElementById(id).addEventListener('change', e => { toggles[k] = e.target.checked; legendEl.innerHTML = STEPS[cur].legend.map(swatch).join('') + LINES_LEG(); requestRender(); });
+}
+
+// view changes
+function setView(c, z) { const [ra, dec] = radec(c); view.ra = ra; view.dec = dec; view.zoom = z; requestRender(); }
+function flyTo(t, ms = 1100) {
+  const c0 = vec(view.ra, view.dec), c1 = t.c, z0 = view.zoom, z1 = t.zoom;
+  const ang = Math.acos(Math.max(-1, Math.min(1, dot(c0, c1))));
+  if (reduceMotion || (ang < 1e-5 && Math.abs(Math.log(z1 / z0)) < 1e-3)) { anim = null; setView(c1, z1); return; }
+  const t0 = performance.now(), token = {}; anim = token;
+  const tick = now => {
+    if (anim !== token) return;
+    const u = Math.min(1, (now - t0) / ms), e = 0.5 - 0.5 * Math.cos(Math.PI * u);
+    let c = c1;
+    if (ang > 1e-5) { const s0 = Math.sin((1 - e) * ang) / Math.sin(ang), s1 = Math.sin(e * ang) / Math.sin(ang); c = norm([s0 * c0[0] + s1 * c1[0], s0 * c0[1] + s1 * c1[1], s0 * c0[2] + s1 * c1[2]]); }
+    setView(c, Math.exp(Math.log(z0) + (Math.log(z1) - Math.log(z0)) * e));
+    if (u < 1) requestAnimationFrame(tick); else anim = null;
+  };
+  requestAnimationFrame(tick);
+}
+const clampZoom = z => Math.max(0.6, Math.min(80, z));
+document.getElementById('z-in').addEventListener('click', () => flyTo({ c: vec(view.ra, view.dec), zoom: clampZoom(view.zoom * 1.6) }, 300));
+document.getElementById('z-out').addEventListener('click', () => flyTo({ c: vec(view.ra, view.dec), zoom: clampZoom(view.zoom / 1.6) }, 300));
+document.getElementById('z-home').addEventListener('click', () => flyTo(STEPS[cur].view));
+canvas.addEventListener('dblclick', () => flyTo(STEPS[cur].view));
+canvas.addEventListener('wheel', e => { e.preventDefault(); anim = null; view.zoom = clampZoom(view.zoom * Math.exp(-e.deltaY * 0.0015)); hideTip(); requestRender(); }, { passive: false });
+
+// drag (one pointer) and pinch (two)
+const pointers = new Map(); let pinch0 = null;
+canvas.addEventListener('pointerdown', e => {
+  canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); anim = null;
+  canvas.classList.add('dragging'); hideTip();
+  if (pointers.size === 2) { const [a, b] = [...pointers.values()]; pinch0 = { d: Math.hypot(a.x - b.x, a.y - b.y), z: view.zoom }; }
+});
+canvas.addEventListener('pointermove', e => {
+  if (!pointers.has(e.pointerId)) { hover(e); return; }
+  const p = pointers.get(e.pointerId), dx = e.clientX - p.x, dy = e.clientY - p.y;
+  pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (pointers.size === 2 && pinch0) {
+    const [a, b] = [...pointers.values()]; view.zoom = clampZoom(pinch0.z * Math.hypot(a.x - b.x, a.y - b.y) / pinch0.d);
+  } else if (pointers.size === 1) {
+    const R = 0.46 * Math.min(W, H) * view.zoom;
+    view.ra = (view.ra + dx / (R * Math.max(0.15, Math.cos(view.dec * D2R))) / D2R + 360) % 360;
+    view.dec = Math.max(-89.9, Math.min(89.9, view.dec + dy / R / D2R));
+  }
+  requestRender();
+});
+const endPointer = e => { pointers.delete(e.pointerId); if (pointers.size < 2) pinch0 = null; if (!pointers.size) canvas.classList.remove('dragging'); };
+canvas.addEventListener('pointerup', endPointer);
+canvas.addEventListener('pointercancel', endPointer);
+canvas.addEventListener('pointerleave', () => { if (!pointers.size) hideTip(); });
+
+// tooltips
+function hideTip() { tipEl.hidden = true; }
+function showTip(x, y, html) {
+  tipEl.innerHTML = html; tipEl.hidden = false;
+  const tw = tipEl.offsetWidth, th = tipEl.offsetHeight;
+  tipEl.style.left = Math.min(W - tw - 6, x + 14) + 'px'; tipEl.style.top = Math.max(6, Math.min(H - th - 6, y + 14)) + 'px';
+}
+const REASONS = S.fail_bits;
+function tipFor(h) {
+  const it = h.it;
+  if (h.kind === 'raw') return `<b>Linked track</b><br><span class="k">anchor region</span> ${it.region}<br><span class="k">tracklets</span> ${it.n}<br><span class="k">distance from the linking</span> ${it.r} au`;
+  if (h.kind === 'fail') return `<b>Orbit fit failed</b><br>${it.visits} visits over ${it.arc} yr &middot; rms ${it.rms}″<br><span class="k">fails:</span> ${REASONS.filter((_, k) => it.why & (1 << k)).join('; ')}`;
+  if (h.kind === 'obj') return `<b>${it.name ? esc(it.name) : 'New: in no catalogue'}</b><br>a ${it.a} au &middot; e ${it.e} &middot; i ${it.i}°<br>${it.r} au away &middot; G ${it.g}<br><span class="k">orbit stage:</span> ${it.visits} visits over ${it.arc} yr, rms ${it.rms}″`;
+  if (h.kind === 'det') return `<b>Gaia detection</b>, ${it.utc} UTC<br>G ${it.g.toFixed(2)} &middot; ${it.res.toFixed(2)}″ from the orbit<br><span class="k">visit ${it.visit + 1} of ${C.summary.visits}, ${VISIT_N[it.visit]} detection${VISIT_N[it.visit] > 1 ? 's' : ''}${it.linked ? '; in a linked tracklet' : ''}</span>`;
+  if (h.kind === 'decam') return `<b>DECam</b>, ${it.utc} UTC<br>${it.band}, ${it.exp} s &middot; S/N ${it.snr}<br>${it.off.toFixed(3)}″ from the Gaia + DECam orbit`;
+  return '';
+}
+const NAMES = { all: 'detections', uncatalogued: 'not catalogued', moving: 'moving', kept: 'kept', tracklets: 'tracklets' };
+const PREV = { uncatalogued: 'all', moving: 'uncatalogued', kept: 'moving' };
+function tipRegion(q) {
+  const k = STEPS[cur].map, c = S.regions.counts;
+  let s = `<b>Region ${q}</b> <span class="k">(${Math.round(AREA)} deg²)</span><br>${fmt(c[k][q])} ${NAMES[k]} &middot; ${dens(c[k][q] / AREA)} per deg²`;
+  if (PREV[k]) s += `<br><span class="k">${pct(c[k][q], c[PREV[k]][q])} of ${fmt(c[PREV[k]][q])} ${NAMES[PREV[k]]}</span>`;
+  if (k === 'tracklets') s += `<br><span class="k">from ${fmt(c.kept[q])} kept detections</span>`;
+  return s;
+}
+function hover(e) {
+  const rc = canvas.getBoundingClientRect(), x = e.clientX - rc.left, y = e.clientY - rc.top;
+  let best = null, bd = 1e9;
+  for (const h of hits) { const d = Math.hypot(h.X - x, h.Y - y); if (d < Math.max(7, h.r + 4) && d < bd) { bd = d; best = h; } }
+  if (best) { showTip(x, y, tipFor(best)); return; }
+  if (regionPaths && lastB) {
+    const B = lastB, pe = -(x - B.cx) / B.R, pn = -(y - B.cy) / B.R, s2 = pe * pe + pn * pn;
+    if (s2 < 1) {
+      const pc = Math.sqrt(1 - s2), v = [0, 1, 2].map(j => pe * B.e[j] + pn * B.n[j] + pc * B.c[j]);
+      const order = REG_C.map((c, q) => [dot(c, v), q]).sort((a, b) => b[0] - a[0]).slice(0, 8);
+      for (const [, q] of order) if (regionPaths[q] && ctx.isPointInPath(regionPaths[q], x * dpr, y * dpr)) { showTip(x, y, tipRegion(q)); return; }
+    }
+  }
+  hideTip();
+}
+
+// sizing
+function resize() {
+  const r = wrap.getBoundingClientRect(); dpr = window.devicePixelRatio || 1;
+  W = Math.max(200, r.width); H = Math.max(200, r.height);
+  canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); requestRender();
+}
+new ResizeObserver(resize).observe(wrap);
+
+// tables
+(function tables() {
+  const rules = ['G 17.5–21 on board', 'no catalogue source within 0.6″', 'no repeat within 1″ at > 2 days',
+    'outside bright-star masks, no same-transit neighbour within 3″', 'straight-line groups within a visit',
+    'linked over ±1 yr, ≥ 4 visits', 'orbit: ≥ 6 visits, ≥ 0.9 yr, rms ≤ 0.3″, bound, 25–200 au',
+    'merged: share ≥ half their tracklets', 'no MPC orbit within 0.25° and 15 % in distance'];
+  const fun = STEPS.slice(0, 9);
+  let t = '<table class="data"><thead><tr><th class="l">stage</th><th>left</th><th>of previous</th><th class="l">rule</th></tr></thead><tbody>';
+  fun.forEach((s, i) => {
+    const of = i === 0 ? '' : i === 4 ? '(tracklets)' : i === 5 ? '(tracks)' : pct(s.count, fun[i - 1].count);
+    t += `<tr><td class="l">${i + 1}. ${s.label}</td><td>${fmt(s.count)}</td><td>${of}</td><td class="l">${rules[i]}</td></tr>`;
+  });
+  document.getElementById('funnel-table').innerHTML = t + '</tbody></table>';
+  let o = '<table class="data"><thead><tr><th class="l">object</th><th>a (au)</th><th>e</th><th>i (°)</th><th>r (au)</th><th>G</th><th>visits</th><th>arc (yr)</th><th>rms (″)</th></tr></thead><tbody>';
+  [...OBJ].sort((a, b) => a.g - b.g).forEach(x => {
+    o += `<tr><td class="l">${x.name ? esc(x.name) : '<b>new candidate</b>'}</td><td>${x.a}</td><td>${x.e}</td><td>${x.i}</td><td>${x.r}</td><td>${x.g}</td><td>${x.visits}</td><td>${x.arc}</td><td>${x.rms}</td></tr>`;
+  });
+  document.getElementById('objects-table').innerHTML = o + '</tbody></table>'
+    + '<p style="font-size:12.5px;color:var(--ink2)">Values from the orbit stage (visits, arc and rms of the tracklets it linked). Sorted by G.</p>';
+})();
+
+const stepFromHash = () => { const m = /^#step-(\d+)$/.exec(location.hash); return m ? +m[1] - 1 : null; };
+window.addEventListener('hashchange', () => { const i = stepFromHash(); if (i != null && i !== cur) showStep(i); });
+resize();
+showStep(stepFromHash() ?? 0, false);
+})();
+</script>
+</body>
+</html>

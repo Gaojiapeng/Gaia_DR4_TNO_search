@@ -14,6 +14,7 @@ Large files are left out; the list at the end says how to regenerate them.
 | `candidate_gaia_decam.json`, `candidate_gaia_decam_gdr4.json` | Gaia + DECam orbit fits (DECam on the pipeline WCS / re-reduced against Gaia DR4), with covariances | `decam_orbit.py` |
 | `decam_astrometry.json`, `decam_astrometry_gdr4.json` | DECam positions (pipeline WCS / re-reduced against Gaia DR4) | `decam_orbit.py`, `decam_astrometry_gaia.py` |
 | `reconfirm_size.json` | all-data astrometry checks, DECam and Gaia photometry, H and sizes | `reconfirm_size.py` |
+| `sky_funnel.json` | for the web page: detections per sky region at each stage (all with G 17.5-21, not catalogued, not stationary, unmasked and isolated, seed pairs, tracklets; HEALPix nside 8), the 5,516 raw tracks at their anchor tracklets, and catalogued-source detections per nside-64 pixel | `sky_page.py collect` |
 
 ## external/
 

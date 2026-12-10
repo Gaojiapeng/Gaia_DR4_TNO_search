@@ -7,11 +7,15 @@ Full-frame images exist only for nine crowded fields; the nearest, omega Cen, is
 background is the Gaia DR4 catalogue itself (a local copy of AllSourceAstrometry, 2.25e9
 sources): every source in the field drawn at its Gaia position with its G flux, asinh-stretched. Wide field: fluxes summed per pixel. Close-ups: a Gaussian spot per source (display width, not
 Gaia's PSF). The candidate is not in the catalogue (it moves; the catalogue holds sources that repeat at one place), so
-its actual Gaia on-board detections are marked on top.
-(top) the field along the track, 2014-2027: fitted orbit in the Gaia years, prediction to 2027, the 35 detections,
+there is no Gaia image of it; its Gaia on-board detections (time, position and on-board G, no pixels) are drawn the
+same way as the catalogue sources, a spot at their position with their on-board G flux, and ringed. A close-up holds
+all detections of one visit (up to ~2 days), so the spots are the object at different times, not one exposure.
+(top) the field along the track, 2014-2027: fitted orbit in the Gaia years, prediction to 2027, all 106 detections,
       the predicted place on 2026-12-03, the four close-ups numbered;
-(1-4) four visits with two or more detections, 60" x 60", north up, east left: the detections (rings), the predicted
-      path over +-12 h, the nearest catalogue source.
+(1-4) the visit with most detections in each quarter of the mission, box sized to the visit's motion (60-200"), north
+      up, east left: the detections (spots in rings), the fitted orbit for 12 h before and after the visit (not across
+      it, where it would hide the spots), an arrow beside the track for the direction of motion, the nearest catalogue
+      source.
 Dark mode (dataviz skill palette): accent #338ced on black, validated (contrast >= 3:1); text #efefef / #9c9c9c.
 
     python plot_gaia_field.py OUT_DIR
@@ -85,13 +89,9 @@ def sources_near(ra0, dec0, radius_arcsec):
     return r_[m], d_[m], g_[m]
 
 
-def render_cutout(ra0, dec0, half, pix, sigma):
-    """Gaussian spots of the catalogue sources in a (2 half)" box about (ra0, dec0), tangent plane, east to the left."""
-    r_, d_, g_ = sources_near(ra0, dec0, half * 1.5)
-    c = G.radec_to_vec(ra0, dec0)
-    xy = G.tangent_plane(G.radec_to_vec(r_, d_), c)
-    n = int(round(2 * half / pix))
-    img = np.zeros((n, n))
+def add_spots(img, xy, g_, half, pix, sigma):
+    """Add a Gaussian spot of G flux at each tangent-plane position (arcsec) to img, a (2 half)" box."""
+    n = img.shape[0]
     ax_ = (np.arange(n) + 0.5) * pix - half
     w = int(math.ceil(4 * sigma / pix))
     for (x, y), gg in zip(xy, g_):
@@ -102,6 +102,16 @@ def render_cutout(ra0, dec0, half, pix, sigma):
         gx = np.exp(-0.5 * ((ax_[i0:i1] - x) / sigma) ** 2)
         gy = np.exp(-0.5 * ((ax_[j0:j1] - y) / sigma) ** 2)
         img[j0:j1, i0:i1] += 10 ** (-0.4 * (gg - 20)) * np.outer(gy, gx)
+    return img
+
+
+def render_cutout(ra0, dec0, half, pix, sigma):
+    """Gaussian spots of the catalogue sources in a (2 half)" box about (ra0, dec0), tangent plane, east to the left."""
+    r_, d_, g_ = sources_near(ra0, dec0, half * 1.5)
+    c = G.radec_to_vec(ra0, dec0)
+    xy = G.tangent_plane(G.radec_to_vec(r_, d_), c)
+    n = int(round(2 * half / pix))
+    img = add_spots(np.zeros((n, n)), xy, g_, half, pix, sigma)
     return img, xy, g_
 
 
@@ -123,11 +133,12 @@ def main(out_dir):
     plt.rcParams.update({"font.family": "DejaVu Sans", "text.color": INK, "axes.labelcolor": INK2, "axes.titlecolor": INK})
     ob, _ = PC._candidate_full()  # the orbit refitted to all its detections (candidate_full_record.py)
     det = PC._detections(ob)  # ra, dec, tcb (days since J2010), time-sorted: all 106
+    gdet = np.asarray(ob["g_all"], float)  # their on-board G, same order
     st, t0 = np.array(ob["state"]), ob["t0_tcb"]
 
     fig = plt.figure(figsize=(13, 10.6), dpi=200)
     fig.patch.set_facecolor(SURF)
-    gs = fig.add_gridspec(2, 4, height_ratios=[2.15, 1.0], left=0.055, right=0.985, top=0.868, bottom=0.05,
+    gs = fig.add_gridspec(2, 4, height_ratios=[2.15, 1.0], left=0.055, right=0.985, top=0.857, bottom=0.05,
                           hspace=0.16, wspace=0.08)
 
     # wide field
@@ -194,21 +205,25 @@ def main(out_dir):
         pxs, sig, ring = 2 * half / 500, 0.28 * half / 30, 1.6 * half / 30
         bar = 10 if half <= 40 else 20
         cimg, sxy, sg = render_cutout(ra0, dec0, half, pxs, sig)
+        c = G.radec_to_vec(ra0, dec0)
+        dxy = G.tangent_plane(G.radec_to_vec(det[m, 0], det[m, 1]), c)
+        cimg = add_spots(cimg, dxy, gdet[m], half, pxs, sig)  # the detections, drawn like the catalogue sources
         ax = fig.add_subplot(gs[1, n_])
         ax.set_facecolor("black")
         ax.imshow(stretch(cimg, soft=0.05, hi_pct=99.9), origin="lower", extent=[-half, half, -half, half], cmap="gray",
                   vmin=0, vmax=1, interpolation="nearest")
-        c = G.radec_to_vec(ra0, dec0)
-        dxy = G.tangent_plane(G.radec_to_vec(det[m, 0], det[m, 1]), c)
-        tt = np.linspace(det[m, 2].min() - 0.5, det[m, 2].max() + 0.5, 60)
-        pp, _ = V.predict(st, t0, tt)
-        pxy = G.tangent_plane(pp, c)
-        ax.plot(pxy[:, 0], pxy[:, 1], color=ACC, linewidth=0.7, alpha=0.9)
+        # the fitted orbit 12 h before the first and after the last detection only: a line through the spots hides them
+        for ta, tb in ((det[m, 2].min() - 0.5, det[m, 2].min()), (det[m, 2].max(), det[m, 2].max() + 0.5)):
+            pp, _ = V.predict(st, t0, np.linspace(ta, tb, 30))
+            pxy = G.tangent_plane(pp, c)
+            ax.plot(pxy[:, 0], pxy[:, 1], color=ACC, linewidth=0.7, alpha=0.9)
         for (x, y) in dxy:
-            ax.add_patch(plt.Circle((x, y), ring, fill=False, color=ACC, linewidth=1.1))
-        if len(dxy) >= 2:
-            ax.annotate("", xy=dxy[-1], xytext=dxy[0], arrowprops=dict(arrowstyle="-|>", color=INK, lw=0.7,
-                                                                     shrinkA=7, shrinkB=7, mutation_scale=7))
+            ax.add_patch(plt.Circle((x, y), ring, fill=False, color=ACC, linewidth=0.9))
+        if len(dxy) >= 2:  # direction of motion: an arrow beside the chain of rings, first to last
+            u_ = (dxy[-1] - dxy[0]) / np.hypot(*(dxy[-1] - dxy[0]))
+            off = 2.4 * ring * np.array([-u_[1], u_[0]])
+            ax.annotate("", xy=dxy[-1] + off, xytext=dxy[0] + off,
+                        arrowprops=dict(arrowstyle="-|>", color=INK, lw=0.7, shrinkA=0, shrinkB=0, mutation_scale=7))
         # nearest catalogue source to the detections
         dmin = np.min(np.hypot(*(sxy[:, None, :] - dxy[None, :, :]).transpose(2, 0, 1)), axis=0) if len(sxy) else np.array([np.inf])
         when = Time(G.tcb_to_tdb_jd(np.array([det[m[0], 2]]))[0], format="jd", scale="tdb").utc.iso[:16]
@@ -220,22 +235,24 @@ def main(out_dir):
         for s in ax.spines.values():
             s.set_color(GRIDD)
         ax.set_title(f"({n_ + 1}) {when} UT, {2 * half:.0f}″ box", fontsize=8.5, loc="left")
-        ax.text(0.03, 0.04, f"{len(m)} detections over {hrs:.1f} h\nnearest catalogue source: median {np.median(dmin):.1f}″, "
-                f"closest {dmin.min():.1f}″",
+        ax.text(0.03, 0.04, f"{len(m)} detections over {hrs:.1f} h, G {gdet[m].min():.1f}–{gdet[m].max():.1f}\n"
+                f"nearest catalogue source: median {np.median(dmin):.1f}″, closest {dmin.min():.1f}″",
                 transform=ax.transAxes, fontsize=7.3, color=INK, va="bottom",
                 bbox=dict(boxstyle="square,pad=0.25", fc="black", ec="none", alpha=0.65))
         f_ = half / 30  # scale bar (east left)
         ax.plot([-half + 4 * f_, -half + 4 * f_ + bar], [half - 4 * f_, half - 4 * f_], color=INK, linewidth=1.0)
         ax.text(-half + 4 * f_ + bar / 2, half - 6.5 * f_, f"{bar}″", fontsize=7, color=INK, ha="center", va="top",
                 bbox=dict(boxstyle="square,pad=0.15", fc="black", ec="none", alpha=0.7))
-    fig.text(0.055, 0.952, "The Gaia DR4 TNO candidate on the Gaia sky", fontsize=14, color=INK, weight="bold")
-    fig.text(0.055, 0.930, "Background: the Gaia DR4 catalogue drawn as an image, each source at its Gaia position and G flux "
-             "(asinh stretch). The candidate moves, so it is not in the catalogue;", fontsize=8.5, color=INK2)
-    fig.text(0.055, 0.914, f"its {len(det)} Gaia detections are marked. DR4's own pixel data miss it: epoch images are filed under "
-             "catalogued sources, and the full-frame images cover only nine crowded fields, the nearest 7° away.",
+    fig.text(0.055, 0.958, "The Gaia DR4 TNO candidate on the Gaia sky", fontsize=14, color=INK, weight="bold")
+    fig.text(0.055, 0.937, "Not a photograph: the Gaia DR4 catalogue drawn as an image, each source a spot at its Gaia position and "
+             "G flux (asinh stretch). The candidate moves, so it is not in the catalogue,", fontsize=8.5, color=INK2)
+    fig.text(0.055, 0.921, "and no DR4 pixel data show it (epoch images are filed under catalogued sources; full-frame images cover "
+             "only nine crowded fields, the nearest 7° away).", fontsize=8.5, color=INK2)
+    fig.text(0.055, 0.905, f"Its {len(det)} Gaia detections (time, position, on-board G) are drawn the same way. Close-ups: all "
+             "detections of one visit (spots in rings, at different times); the visit with most detections in each quarter",
              fontsize=8.5, color=INK2)
-    fig.text(0.055, 0.898, "Close-ups: the visit with most detections in each quarter of the mission, box sized to its motion, "
-             "north up, east left; line: the fitted orbit; arrow: first to last detection.", fontsize=8.5, color=INK2)
+    fig.text(0.055, 0.889, "of the mission, box sized to its motion, north up, east left; line: the fitted orbit before and after the "
+             "visit; arrow: direction of motion.", fontsize=8.5, color=INK2)
     out = Path(out_dir)
     out.mkdir(parents=True, exist_ok=True)
     for ext in ("png", "pdf"):

@@ -7,5 +7,6 @@ pyarrow==26.0.1
 pandas==3.1.2
 numba==0.68.1
 matplotlib==3.11.2
+pillow==13.0.0  # sky_page.py build (the page's background texture)
 # resonance_53.py only (run in a separate environment with numpy 2.4.3):
 rebound==4.6.0

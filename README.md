@@ -4,8 +4,6 @@ A search of Gaia DR4's on-board detection records for slow movers at 30-150 au, 
 objects with orbits over the mission: 39 known TNOs and one that is in no catalogue checked. Archival DECam images
 recover that object on four nights.
 
-**Status:** we are preparing the report to the Minor Planet Center. The object has no MPC designation yet.
-
 ## Result
 
 **The search**
@@ -41,8 +39,13 @@ Reports:
   orbit.
 - [results/reconfirm_size.md](results/reconfirm_size.md): every position and magnitude, H and size.
 - [results/resonance_53.md](results/resonance_53.md): the 5:3 resonance test.
-- [results/figures/](results/figures/): the candidate, its DECam images, its place on the Gaia sky, the resonance
-  test, and a comparison with known TNOs.
+- [results/figures/](results/figures/): the candidate, its DECam images, its place on the Gaia sky, its orbit in 3-D
+  among the planets and the known Kuiper belt (`orbit_3d`), the resonance test, and a comparison with known TNOs.
+
+**Web page:** [docs/index.html](docs/index.html) shows how the search narrowed 134 billion detections down to the
+candidate, stage by stage, on an interactive sky sphere: what is left at each stage, the linked tracks, the orbit
+fits, the 40 objects, the candidate's orbit and Gaia record, and the DECam recoveries. Open the file in a browser; it
+needs no network access.
 
 ## Method
 
@@ -75,6 +78,7 @@ Each script's docstring gives its method, inputs and outputs.
 |---|---|
 | `src/gaia_dr4_tno/` | the search (steps 2-5), the follow-up (step 6) and the figure scripts; helpers `tno_common.py` (settings), `gdr4.py` (Gaia DR4 times, Gaia's orbit, sky geometry) and `mpc_orbits.py` (MPC orbit reader) |
 | `results/` | reports and figures |
+| `docs/` | the web page (`index.html`) and its data (`sky_data.js`, written by `sky_page.py build`) |
 | `data/` | the search's small products and the candidate's data (see [data/README.md](data/README.md)) |
 | `data/gaia_dr4_root/ephem/` | public inputs: Gaia's barycentric orbit (JPL Horizons) and MPC Distant.txt |
 
@@ -92,10 +96,13 @@ cd src/gaia_dr4_tno
 - `python decam_orbit.py OUT_DIR ../../data/decam_astrometry_gdr4.json`: the Gaia + DECam orbit fit.
 - `python resonance_53.py fit`, then `integrate` (~3 min), `control` and `analyze OUT_DIR`: the 5:3 test.
 - `python plot_candidate.py OUT_DIR` and `python plot_decam.py ../../data/external OUT_DIR`: figures.
+- `python sky_page.py build`: the web page's data, `docs/sky_data.js`.
 
 **Needs the large inputs** (not included):
 - Steps 2-4 need the preprocessed Gaia DR4 detections (step 1).
 - The DECam steps need the archival images (~22 GB, NOIRLab Astro Data Archive).
+- `python sky_page.py collect` needs the per-region counts of the preprocessing and of steps 2-3; it writes
+  `data/sky_funnel.json`, which is included.
 
 ## Credits and disclosure
 
