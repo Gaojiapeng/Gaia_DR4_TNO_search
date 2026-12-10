@@ -130,5 +130,3 @@ cd src/gaia_dr4_tno
   Small-Body Database. Plate data from the SuperCOSMOS Science Archive and the SuperCOSMOS Sky Surveys (Wide Field
   Astronomy Unit, University of Edinburgh): scans of the POSS-I (Palomar Observatory), ESO Schmidt and UK Schmidt
   plates.
-
-No licence has been chosen yet.
