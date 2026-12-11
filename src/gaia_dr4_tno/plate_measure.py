@@ -6,7 +6,7 @@ For the ESO Schmidt plates the logged date is the local date of the evening, so 
 mid-exposure is one sidereal day (0.99727 d) after SSA's MJD. Both ESO detections need exactly this shift; the Palomar
 (POSS-I) plate needs none.
 
-1. measure (astropy env): on each real-track target plate, the plate's own detection (IAM_DATA) nearest the predicted
+1. measure (astropy env): on each target plate, the plate's own detection (IAM_DATA) nearest the predicted
    place at the corrected time; position, calibrated magnitude, shape, offsets from the prediction; the orphan density
    of that plate (detections with no counterpart within 2.5" on the other-epoch plates of the same spot) and the chance
    of an orphan this close. Writes $GAIA_TNO_ROOT/plates/plate_detections.json and plates/obs_plates.npz.
@@ -38,7 +38,7 @@ def measure():
     tr = PE.Track()
     out = []
     for x in res:
-        if not x["real"] or x["status"] != "ok":
+        if x["status"] != "ok":
             continue
         c = PC.load(x["n_tgt"])
         cmps = [PC.load(n) for n in x["n_cmp"]]
@@ -151,7 +151,7 @@ def figure(out_dir):
     det = [r for r in json.loads((P / "plate_detections.json").read_text()) if r["found"]]
     det.sort(key=lambda r: r["mjd_mid"])
     res = {x["n_tgt"]: x for x in json.loads((P / "check" / "plates_check.json").read_text())
-           if x["real"] and x["status"] == "ok"}
+           if x["status"] == "ok"}
     reqs = {r["n"]: r for r in json.loads((P / "sss" / "requests.json").read_text())}
     rows = []
     for r in det:

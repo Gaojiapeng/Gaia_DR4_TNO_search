@@ -10,7 +10,7 @@ B. Photometry.
      is done for the 39 known TNOs this search recovered (their linked detections), whose MPC H_V gives the
      calibration H_V = H_G + <H_MPC - H_G> (the offset carries the typical TNO colour and the on-board magnitude scale).
    - DECam: aperture photometry relative to DECaPS DR2 stars (mean g, r, Y; same camera and filters, so no colour term)
-     on the same CCD within 110", from the decoy-masked DECaPS query already on disk (tap_static.csv; no new query).
+     on the same CCD within 110", from the DECaPS query already on disk (tap_static.csv; no new query).
      Reference stars: persistent (ndet >= 3, over > 1 d), 16-20.5 mag, no catalogued neighbour brighter than m+3 within
      3". Aperture radius 0.8 FWHM (0.6 and 1.0 as checks), sky from a 3-5 FWHM annulus. Catalogued neighbours of the
      candidate give the contamination of its aperture. V from g, r: V = g - 0.59 (g - r) - 0.01 (Jester et al. 2005, SDSS).

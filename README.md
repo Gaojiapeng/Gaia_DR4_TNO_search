@@ -43,8 +43,8 @@ Reports:
   orbit.
 - [results/reconfirm_size.md](results/reconfirm_size.md): every position and magnitude, H and size.
 - [results/resonance_53.md](results/resonance_53.md): the 5:3 resonance test.
-- [results/plates.md](results/plates.md): the archival Schmidt plates: prediction, search with decoy tracks,
-  detections and the orbit with them.
+- [results/plates.md](results/plates.md): the archival Schmidt plates: prediction, search, detections and
+  the orbit with them.
 - [results/figures/](results/figures/): the candidate, its DECam images, its place on the Gaia sky, its orbit in 3-D
   among the planets and the known Kuiper belt (`orbit_3d`), the plates (`plates_recovery`, `plates_orbit`), the
   resonance test, and a comparison with known TNOs.
@@ -76,8 +76,8 @@ needs no network access.
      `decam_orbit.py`);
    - photometry, H and size (`reconfirm_size.py`);
    - the 5:3 resonance test (`resonance_inputs.py`, `resonance_53.py`);
-   - archival Schmidt plates: the orbit and 553 clones integrated back to 1949, SuperCOSMOS cutouts requested
-     together with decoy tracks, single-epoch detections and an orbit refit (`plate_*.py`).
+   - archival Schmidt plates: the orbit and 553 clones integrated back to 1949, SuperCOSMOS cutouts, single-epoch
+     detections and an orbit refit (`plate_*.py`).
 
 Each script's docstring gives its method, inputs and outputs.
 
@@ -107,16 +107,16 @@ cd src/gaia_dr4_tno
 - `python resonance_53.py fit`, then `integrate` (~3 min), `control` and `analyze OUT_DIR`: the 5:3 test.
 - `python plot_candidate.py OUT_DIR` and `python plot_decam.py ../../data/external OUT_DIR`: figures.
 - `python sky_page.py build`: the web page's data, `docs/sky_data.js`.
-- `python plate_epochs.py integrate` (REBOUND, ~1 min), then `plate_measure.py measure`, `refit`,
-  `plate_plot.py residuals`, `plot OUT_DIR` and `plate_measure.py figure OUT_DIR`: the plate detections, the refit and
-  the figures (order and environments in [results/plates.md](results/plates.md)).
+- `python plate_epochs.py integrate` (REBOUND, ~1 min), then `plate_check.py ../../data/plates/check`,
+  `plate_measure.py measure`, `refit`, `plate_plot.py residuals`, `plot OUT_DIR` and `plate_measure.py figure OUT_DIR`:
+  the plate search, the detections, the refit and the figures (order and environments in
+  [results/plates.md](results/plates.md)).
 
 **Needs the large inputs** (not included):
 - Steps 2-4 need the preprocessed Gaia DR4 detections (step 1).
 - The DECam steps need the archival images (~22 GB, NOIRLab Astro Data Archive).
 - `python sky_page.py collect` needs the per-region counts of the preprocessing and of steps 2-3; it writes
   `data/sky_funnel.json`, which is included.
-- `python plate_check.py` needs the decoy tracks' cutouts as well; `plate_fetch.py fetch` downloads them again.
 
 ## Credits and disclosure
 

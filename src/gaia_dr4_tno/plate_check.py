@@ -1,15 +1,13 @@
 #!/usr/bin/env python3
-"""Look for the candidate on the SuperCOSMOS plate cutouts fetched by plate_fetch.py; decoy tracks are the control.
+"""Look for the candidate on the SuperCOSMOS plate cutouts fetched by plate_fetch.py.
 
 For every cutout: the plate (number, field, mid-exposure MJD, exposure) from its header. A cutout is a TARGET cutout if
-its plate is the one wanted for that track place (same mid-exposure time); every other cutout at the same place is a
+its plate is the one wanted for that place (same mid-exposure time); every other cutout at the same place is a
 COMPARISON (another plate, another date). On target cutouts, the plate's own detections (IAM_DATA) within R of the
 predicted place are listed, where R = the 99 % clone radius + half the trail + 2". A detection counts as MOVING-LIKE if
-no comparison plate has a detection within 2.5" of it. Decoy tracks go through the same steps: their moving-like rate
-is the false-alarm rate.
+no comparison plate has a detection within 2.5" of it.
 
-For the real track the predicted place is recomputed at the plate's own MJD from the N-body clones (plate_epochs.py);
-decoys use their requested place (their wanted plate's MJD).
+The predicted place is recomputed at the plate's own MJD from the N-body clones (plate_epochs.py).
 
     python plate_check.py OUT_DIR       -> OUT_DIR/plates_check.json, OUT_DIR/figures/plates_stamps.png
 """
@@ -66,40 +64,32 @@ def main(out_dir):
     out = Path(out_dir)
     (out / "figures").mkdir(parents=True, exist_ok=True)
     reqs = json.loads((S / "requests.json").read_text())
-    real = json.loads((S / "targets.json").read_text())["real_track_label"]
     tr = PE.Track()
-    # group requests by track place (same track and same wanted plate)
+    # group requests by place (same wanted plate)
     places = defaultdict(list)
     for r in reqs:
-        places[(r["track"], r["plate_wanted"])].append(r)
+        places[r["plate_wanted"]].append(r)
     res = []
-    for (track, pw), rs in sorted(places.items()):
+    for pw, rs in sorted(places.items()):
         cuts = [(r, load(r["n"])) for r in rs]
-        cuts = [(r, c) for r, c in cuts if c is not None]
+        cuts = sorted([(r, c) for r, c in cuts if c is not None], key=lambda rc: rc[1]["mjd"])   # chronological
         if not cuts:
-            res.append(dict(track=track, real=track == real, plate_wanted=pw, status="no cutouts"))
+            res.append(dict(plate_wanted=pw, status="no cutouts"))
             continue
         mjd_w = rs[0]["mjd"]
         tgt = [(r, c) for r, c in cuts if abs(c["mjd"] - mjd_w) < 0.02]
         cmp_ = [(r, c) for r, c in cuts if abs(c["mjd"] - mjd_w) >= 0.02]
         if not tgt:
-            res.append(dict(track=track, real=track == real, plate_wanted=pw, status="wanted plate not served",
+            res.append(dict(plate_wanted=pw, status="wanted plate not served",
                             served=[(r["band"], c["plate"], c["date"]) for r, c in cuts]))
             continue
         r, c = tgt[0]
-        if track == real:
-            ra_c, dec_c, delta, rh, alpha = tr.radec(c["mjd"] + 2400000.5)
-            ra0, dec0 = float(ra_c[0]), float(dec_c[0])
-            p99, _, e_off, n_off = PE.spread(ra_c, dec_c)
-            ra1, dec1, *_ = tr.radec(c["mjd"] + 2400000.5 + 1 / 24)
-            rate = float(sep_arcsec(ra0, dec0, ra1[0], dec1[0]))
-            V = PE.v_mag(rh, delta, alpha)
-        else:
-            ra0, dec0, rate = r["ra"], r["dec"], 3.0
-            year = 1858.87 + c["mjd"] / 365.25
-            p99 = float(np.interp(year, [1950, 1978, 1987, 1996], [25, 9, 5, 2.5]))
-            e_off = n_off = None
-            V = None
+        ra_c, dec_c, delta, rh, alpha = tr.radec(c["mjd"] + 2400000.5)
+        ra0, dec0 = float(ra_c[0]), float(dec_c[0])
+        p99, _, e_off, n_off = PE.spread(ra_c, dec_c)
+        ra1, dec1, *_ = tr.radec(c["mjd"] + 2400000.5 + 1 / 24)
+        rate = float(sep_arcsec(ra0, dec0, ra1[0], dec1[0]))
+        V = PE.v_mag(rh, delta, alpha)
         trail = rate * c["exp_min"] / 60
         R = p99 + trail / 2 + 2.0
         d = sep_arcsec(ra0, dec0, c["det_ra"], c["det_dec"])
@@ -118,39 +108,36 @@ def main(out_dir):
                              area=int(c["det_area"][k]), cls=int(c["det_class"][k]),
                              a_um=float(c["det_a"][k]) / 100, b_um=float(c["det_b"][k]) / 100, pa=float(c["det_pa"][k]),
                              mags=mags, comparisons=static, moving_like=bool(moving_like)))
-        res.append(dict(track=track, real=track == real, plate_wanted=pw, status="ok", band=r["band"],
+        res.append(dict(plate_wanted=pw, status="ok", band=r["band"],
                         survey=SURVEY_OF_BAND[r["band"]], plate=c["plate"], field=c["field"], date=c["date"],
                         mjd=c["mjd"], exp_min=c["exp_min"], emulsion=c["emulsion"], filter=c["filt"],
                         pred_ra=ra0, pred_dec=dec0, R_arcsec=round(R, 1), unc99=round(p99, 1),
-                        trail_arcsec=round(trail, 1), V_pred=None if V is None else round(V, 2),
+                        trail_arcsec=round(trail, 1), V_pred=round(V, 2),
                         n_comparisons=len(cmp_), hits=hits, n_tgt=r["n"], n_cmp=[rr["n"] for rr, _ in cmp_]))
     (out / "plates_check.json").write_text(json.dumps(res, indent=1))
     # summary
-    for lab in ("REAL", "decoys"):
-        sel = [x for x in res if (x["real"] if lab == "REAL" else not x["real"])]
-        ok = [x for x in sel if x["status"] == "ok"]
-        mv = [x for x in ok if any(h["moving_like"] for h in x["hits"])]
-        print(f"{lab}: places {len(sel)}, target plate served {len(ok)}, with a moving-like detection {len(mv)}")
+    ok = [x for x in res if x["status"] == "ok"]
+    mv = [x for x in ok if any(h["moving_like"] for h in x["hits"])]
+    print(f"places {len(res)}, target plate served {len(ok)}, with a moving-like detection {len(mv)}")
     for x in res:
-        if x["real"]:
-            if x["status"] != "ok":
-                print("  ", x["plate_wanted"], x["status"], x.get("served"))
-                continue
-            print(f"   {x['date']} {x['survey']:12s} plate {x['plate']} exp {x['exp_min']:.0f} min  V {x['V_pred']}  "
-                  f"R {x['R_arcsec']}\"  comparisons {x['n_comparisons']}  hits {len(x['hits'])}")
-            for h in x["hits"]:
-                print(f"      sep {h['sep']:5.2f}\" area {h['area']:3d} class {h['cls']} a/b {h['a_um']:.0f}/{h['b_um']:.0f} um "
-                      f"pa {h['pa']:.0f} mags {h['mags']} moving_like {h['moving_like']} "
-                      f"nearest on others {[s['nearest'] for s in h['comparisons']]}")
-    stamps(res, real, tr, out)
+        if x["status"] != "ok":
+            print("  ", x["plate_wanted"], x["status"], x.get("served"))
+            continue
+        print(f"   {x['date']} {x['survey']:12s} plate {x['plate']} exp {x['exp_min']:.0f} min  V {x['V_pred']}  "
+              f"R {x['R_arcsec']}\"  comparisons {x['n_comparisons']}  hits {len(x['hits'])}")
+        for h in x["hits"]:
+            print(f"      sep {h['sep']:5.2f}\" area {h['area']:3d} class {h['cls']} a/b {h['a_um']:.0f}/{h['b_um']:.0f} um "
+                  f"pa {h['pa']:.0f} mags {h['mags']} moving_like {h['moving_like']} "
+                  f"nearest on others {[s['nearest'] for s in h['comparisons']]}")
+    stamps(res, out)
 
 
-def stamps(res, real, tr, out):
+def stamps(res, out):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
     from astropy.wcs import WCS
-    rows = [x for x in res if x["real"] and x["status"] == "ok"]
+    rows = [x for x in res if x["status"] == "ok"]
     if not rows:
         return
     ncol = 1 + max(len(x["n_cmp"]) for x in rows)

@@ -23,8 +23,8 @@ Large files are left out; the list at the end says how to regenerate them.
 | `decam_check.json` | which DECam exposures cover the predicted place, and what is there |
 | `decam_stamps.npz` | image stamps around each detection (for the figures) |
 | `decaps_static_check.json` | DECaPS DR2 objects near each DECam detection |
-| `decaps2/tap_static.csv` | DECaPS DR2 objects in the queried HEALPix pixels (the targets' 3x3 blocks and decoys); photometric reference stars |
-| `decaps2/tap_short_lived_pixels.json` | which queried pixels were targets and which decoys |
+| `decaps2/tap_static.csv` | DECaPS DR2 objects in the queried HEALPix pixels; photometric reference stars |
+| `decaps2/tap_short_lived_pixels.json` | the queried HEALPix pixels (nside 256, ring) |
 | `noirlab_decam_meta/candidate_exposures.json` | archive metadata of the candidate exposures |
 
 ## resonance/
@@ -43,10 +43,9 @@ Large files are left out; the list at the end says how to regenerate them.
 |---|---|---|
 | `ssa/plates.csv`, `ssa/survey.csv` | SuperCOSMOS Science Archive Plate and Survey tables, downloaded whole | SSA SQL interface |
 | `plates_covering.json` | the 8 survey plates that contain the candidate's predicted place, with prediction, uncertainty and expected V | `plate_epochs.py plates` |
-| `sss/requests.json` | the 265 cutout requests (real track mixed with 7 decoy tracks, shuffled) | `plate_fetch.py plan` |
-| `sss/targets.json` | which track label is the real one | `plate_fetch.py plan` |
-| `sss/NNN.fits.gz` | the 16 cutouts of the real track (target and other-epoch plates); headers carry plate, time and the plate's own detections | `plate_fetch.py fetch` |
-| `check/plates_check.json` | per track place: the plate served, single-epoch sources near the prediction, comparisons (real and decoys) | `plate_check.py` |
+| `sss/requests.json` | the 33 cutout requests (8 plate places, every waveband available at each) | `plate_fetch.py plan` |
+| `sss/NNN.fits.gz` | the 32 cutouts returned (one request returned no image): target and other-epoch plates; headers carry plate, time and the plate's own detections | `plate_fetch.py fetch` |
+| `check/plates_check.json` | per place: the plate served, single-epoch sources near the prediction, comparison plates | `plate_check.py` |
 | `plate_detections.json` | the candidate's plate detections: corrected time, position, offsets, magnitude, shape, chance | `plate_measure.py measure` |
 | `obs_plates.npz` | the plate positions as observations for the refit | `plate_measure.py measure` |
 | `fit_with_plates.json` | the N-body orbit refitted with the plates, residuals before and after | `plate_measure.py refit` |
@@ -65,9 +64,8 @@ Public inputs (the default `GAIA_DR4_ROOT`):
 | `resonance/run.npz` | 104 MB | `resonance_53.py integrate` (~3 min) |
 | `resonance/control_run.npz` | 6 MB | `resonance_53.py control` |
 | `plates/track_nbody.npz` | ~190 MB | `plate_epochs.py integrate` (REBOUND, ~1 min) |
-| `plates/sss/` decoy cutouts (247 of 263) | 29 MB | `plate_fetch.py fetch` (from `sss/requests.json`) |
-| `external/decaps2/tap_short_lived.csv` | 105 MB | `decaps_tap_check.py` (a decoy-masked DECaPS query) |
-| `external/decam_images/` | ~22 GB | `decam_fetch.py` (NOIRLab archive; targets mixed with decoys) |
+| `external/decaps2/tap_short_lived.csv` | 105 MB | `decaps_tap_check.py` (DECaPS query) |
+| `external/decam_images/` | ~22 GB | `decam_fetch.py` (NOIRLab archive) |
 | `external/mpc_itf_*`, `external/noirlab_decam_meta/<quarter>.json` | large | `itf_check.py`, `decam_meta_harvest.py` |
 | `raw/`, `tracklets/`, `stats/` | large | stages 1-2 (`tno_tracklets.py`, `tno_link.py`) |
 | Gaia DR4 bulk tables and the preprocessed detections | TB | Gaia DR4 archive; preprocessing not included |

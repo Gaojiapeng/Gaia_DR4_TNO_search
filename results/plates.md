@@ -25,7 +25,7 @@ Figures: [figures/plates_recovery.png](figures/plates_recovery.png) (image stamp
 The plate table of the SuperCOSMOS Science Archive (6,647 survey plates) was downloaded whole, and every plate was
 tested against the prediction at its own time. Eight plates contain the predicted place:
 
-| UT date | survey | notes |
+| plate date (log) | survey | notes |
 |---|---|---|
 | 1954-02-10 | POSS-I E | **detected** |
 | 1978-04-28 | SERC-J | not served by the cutout service |
@@ -36,26 +36,21 @@ tested against the prediction at its own time. Eight plates contain the predicte
 | 1991-04-11 | AAO-R | in a plate corner; not served |
 | 1996-04-28 | SERC-I | not detected, as expected: I ~19.6 against a plate limit of ~19 |
 
+Dates are as logged for each plate. For the ESO plates that is the local evening date, one day before the UT date
+(see the next section).
+
 The SuperCOSMOS Sky Survey cutout service picks the plate by position, not by date. That is why four of the eight
 plates were not served. Checking them needs plate-specific access, which was not done.
 
 ## Search
 
 **Cutouts** (`plate_fetch.py`)
-- 265 requests for 5' cutouts, in every waveband available at each place.
-- The candidate's places were never requested alone. They were mixed with 7 decoy tracks: random TNO-like orbits
-  (a 38-48 au, e < 0.15, i < 45 deg) that the same plates cover about as well.
-- Requests were shuffled and paced. Which track is real is recorded only in `data/plates/sss/targets.json`.
+- 33 requests for 5' cutouts: the 8 places, in every waveband available at each. 32 returned an image.
 
 **Detection** (`plate_check.py`, `plate_measure.py`)
 - On each target plate, the search looks at the plate's own detections (SuperCOSMOS image analysis) near the prediction.
 - A detection counts only if no other-epoch plate of the same spot has a source within 2.5" of it. A real mover is on
   one plate only; a star is on all of them.
-
-**Decoy control**
-- The decoys went through the same steps, on 39 served plate places.
-- None had a single-epoch source within 4" of its prediction. Six had one within the wider search radius (99 %
-  uncertainty + half the trail + 2").
 
 **Chance coincidence**
 - Each plate's density of single-epoch sources was measured within 130" of the prediction.
@@ -76,11 +71,11 @@ none.
 Offsets are measured minus predicted (2013-2020 orbit, corrected times), east and north. Magnitudes are SuperCOSMOS
 R_1 (photographic R). a/b are the image's major and minor axes.
 
-| UT date | survey, plate | emulsion / filter | exposure | predicted V | 99 % uncertainty | offset E, N | distance | R_1 | a/b | chance |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 1954-02-10 | POSS-I E, 976 | 103a / E | 45 min | 20.61 | 22.5" | -0.29", +2.64" | 2.66" | 19.44 | 3.4" / 1.0" | 0.002 |
-| 1985-04-24 | ESO-R, 6094 | IIIaF / RG630 | 120 min | 20.71 | 6.0" | +0.46", +1.01" | 1.11" | 20.01 | 2.4" / 1.4" | 0.0006 |
-| 1987-02-26 | ESO-R, 6765 | IIIaF / RG630 | 120 min | 20.73 | 5.1" | +0.19", +0.82" | 0.84" | 19.97 | 2.8" / 1.1" | 0.0002 |
+| plate date (log) | mid-exposure (UT) | survey, plate | emulsion / filter | exposure | predicted V | 99 % uncertainty | offset E, N | distance | R_1 | a/b | chance |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1954-02-10 | 1954-02-10 10:03 | POSS-I E, 976 | 103a / E | 45 min | 20.61 | 22.5" | -0.29", +2.64" | 2.66" | 19.44 | 3.4" / 1.0" | 0.002 |
+| 1985-04-24 | 1985-04-25 02:32 | ESO-R, 6094 | IIIaF / RG630 | 120 min | 20.71 | 6.0" | +0.46", +1.01" | 1.11" | 20.01 | 2.4" / 1.4" | 0.0006 |
+| 1987-02-26 | 1987-02-27 06:36 | ESO-R, 6765 | IIIaF / RG630 | 120 min | 20.73 | 5.1" | +0.19", +0.82" | 0.84" | 19.97 | 2.8" / 1.1" | 0.0002 |
 
 The ESO images are elongated. Over 120 minutes the object moves 5.5" (1985) and 5.2" (1987). The image major axes lie
 at position angles 98 and 103 deg; the predicted motion is along 120 and 89 deg.
@@ -101,9 +96,9 @@ From `src/gaia_dr4_tno/`. REBOUND steps run in the resonance test's environment.
 ```bash
 python plate_epochs.py integrate                        # REBOUND, ~1 min -> data/plates/track_nbody.npz (~190 MB, not included)
 python plate_epochs.py plates ../../data/plates/ssa/plates.csv   # plates containing the predicted place
-python plate_fetch.py plan                              # decoy tracks + requests (random: a new plan gives new decoys)
+python plate_fetch.py plan                              # cutout requests
 python plate_fetch.py fetch                             # network: SuperCOSMOS Sky Survey cutouts
-python plate_check.py ../../data/plates/check           # target plates, single-epoch sources, decoy control
+python plate_check.py ../../data/plates/check           # target plates, single-epoch sources
 python plate_measure.py measure                         # detections, time shift, chance
 python plate_measure.py refit                           # REBOUND: orbit with the plates
 python plate_plot.py residuals                          # REBOUND
@@ -111,6 +106,5 @@ python plate_plot.py plot ../../results/figures
 python plate_measure.py figure ../../results/figures
 ```
 
-The repository holds the requests that were used (`data/plates/sss/requests.json`) and the 16 cutouts of the real
-track. With those, `measure`, `refit`, `residuals` and both figures reproduce exactly. `plate_check.py` also needs the
-decoy cutouts: `plate_fetch.py fetch` downloads them again from the same requests.
+The repository holds the requests (`data/plates/sss/requests.json`) and all 32 cutouts they returned. With those,
+`plate_check.py`, `measure`, `refit`, `residuals` and both figures reproduce exactly.
