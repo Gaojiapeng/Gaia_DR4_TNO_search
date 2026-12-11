@@ -51,6 +51,10 @@ Large files are left out; the list at the end says how to regenerate them.
 | `obs_plates.npz` | the plate positions as observations for the refit | `plate_measure.py measure` |
 | `fit_with_plates.json` | the N-body orbit refitted with the plates, residuals before and after | `plate_measure.py refit` |
 | `residuals.npz` | offsets of every observation from the 2013-2020 orbit and from the refit (for the figure) | `plate_plot.py residuals` |
+| `dss/plates_dss.json` | DSS plates that contain the predicted place and are served there, with DSS and SuperCOSMOS times and predictions | `plate_dss.py discover`, `retime` |
+| `dss/detections_dss.json` | the search on the DSS scans: astrometric tie, single-epoch sources, decoy rate, nearest source | `plate_dss.py measure` |
+| `dss/forced_dss.json` | forced photometry and centroid at the SuperCOSMOS 1954 detection and the 1996 DSS source, on every DSS epoch | `plate_dss_check.py forced` |
+| `dss/date_check.json` | known-asteroid test of the plate dates (DSS vs SuperCOSMOS) | `plate_date_check.py` |
 
 ## gaia_dr4_root/ephem/
 
@@ -66,6 +70,7 @@ Public inputs (the default `GAIA_DR4_ROOT`):
 | `resonance/control_run.npz` | 6 MB | `resonance_53.py control` |
 | `plates/track_nbody.npz` | ~190 MB | `plate_epochs.py integrate` (REBOUND, ~1 min) |
 | `plates/sss/` decoy cutouts (247 of 263) | 29 MB | `plate_fetch.py fetch` (from `sss/requests.json`) |
+| `plates/dss/*.fits` (DSS cutouts; CC BY-NC-SA 4.0) | 87 MB | `plate_dss.py fetch`, `plate_date_check.py` |
 | `external/decaps2/tap_short_lived.csv` | 105 MB | `decaps_tap_check.py` (a decoy-masked DECaPS query) |
 | `external/decam_images/` | ~22 GB | `decam_fetch.py` (NOIRLab archive; targets mixed with decoys) |
 | `external/mpc_itf_*`, `external/noirlab_decam_meta/<quarter>.json` | large | `itf_check.py`, `decam_meta_harvest.py` |

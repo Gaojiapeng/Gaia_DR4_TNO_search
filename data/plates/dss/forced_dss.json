@@ -1,0 +1,130 @@
+{
+ "SuperCOSMOS detection on POSS-I E976 (1954)": {
+  "ra": 163.6270993989665,
+  "dec": 9.118592369786114,
+  "plates": [
+   {
+    "SURVEY": "POSSI-E",
+    "PLATEID": "08WO",
+    "PLTLABEL": "E976",
+    "DATE": "1954-02-09",
+    "file": "poss1_red_08WO.fits",
+    "snr": 1.9
+   },
+   {
+    "SURVEY": "Pal-QV",
+    "PLATEID": "0258",
+    "PLTLABEL": "ST900",
+    "DATE": "1984-12-21",
+    "file": "poss1_red_08WO_ref_phase2_gsc1.fits",
+    "snr": -0.5
+   },
+   {
+    "SURVEY": "POSSII-F",
+    "PLATEID": "A0S0",
+    "PLTLABEL": "SF02987",
+    "DATE": "1989-12-08",
+    "file": "poss1_red_08WO_ref_phase2_gsc2.fits",
+    "snr": -0.3
+   },
+   {
+    "SURVEY": "POSSI-O",
+    "PLATEID": "A3L7",
+    "PLTLABEL": "O976",
+    "DATE": "1954-02-09",
+    "file": "poss1_red_08WO_ref_poss1_blue.fits",
+    "snr": 1.9
+   },
+   {
+    "SURVEY": "POSSII-J",
+    "PLATEID": "A1QY",
+    "PLTLABEL": "SJ06745",
+    "DATE": "1996-04-19",
+    "file": "poss1_red_08WO_ref_poss2ukstu_blue.fits",
+    "snr": -2.4
+   },
+   {
+    "SURVEY": "POSSII-N",
+    "PLATEID": "A41V",
+    "PLTLABEL": "SN07949",
+    "DATE": "2000-04-26",
+    "file": "poss1_red_08WO_ref_poss2ukstu_ir.fits",
+    "snr": -0.3
+   },
+   {
+    "SURVEY": "POSSII-F",
+    "PLATEID": "A0S0",
+    "PLTLABEL": "SF02987",
+    "DATE": "1989-12-08",
+    "file": "poss1_red_08WO_ref_poss2ukstu_red.fits",
+    "snr": -0.5
+   },
+   {
+    "SURVEY": "Pal-QV",
+    "PLATEID": "0258",
+    "PLTLABEL": "ST900",
+    "DATE": "1984-12-21",
+    "file": "poss1_red_08WO_ref_quickv.fits",
+    "snr": -0.5
+   }
+  ],
+  "centroid_on_target_plate": {
+   "off_e": 0.82,
+   "off_n": -0.22,
+   "box_arcsec": 5.0,
+   "pixel_arcsec": 1.7
+  }
+ },
+ "DSS orphan nearest the 1996-04-28 prediction on SERC-I 17073": {
+  "ra": 187.95722034843192,
+  "dec": -37.076572739737266,
+  "plates": [
+   {
+    "SURVEY": "SERC-I",
+    "PLATEID": "A39V",
+    "PLTLABEL": "I17073",
+    "DATE": "1996-04-28",
+    "file": "poss2ukstu_ir_A39V.fits",
+    "snr": 1.9
+   },
+   {
+    "SURVEY": "SERC-J",
+    "PLATEID": "04HG",
+    "PLTLABEL": "J1540",
+    "DATE": "1975-06-03",
+    "file": "poss2ukstu_ir_A39V_ref_phase2_gsc1.fits",
+    "snr": -1.6
+   },
+   {
+    "SURVEY": "AAO-SES",
+    "PLATEID": "A050",
+    "PLTLABEL": "OR14340",
+    "DATE": "1991-05-06",
+    "file": "poss2ukstu_ir_A39V_ref_phase2_gsc2.fits",
+    "snr": -1.4
+   },
+   {
+    "SURVEY": "SERC-J",
+    "PLATEID": "04HG",
+    "PLTLABEL": "J1540",
+    "DATE": "1975-06-03",
+    "file": "poss2ukstu_ir_A39V_ref_poss2ukstu_blue.fits",
+    "snr": -1.6
+   },
+   {
+    "SURVEY": "AAO-SES",
+    "PLATEID": "A050",
+    "PLTLABEL": "OR14340",
+    "DATE": "1991-05-06",
+    "file": "poss2ukstu_ir_A39V_ref_poss2ukstu_red.fits",
+    "snr": -1.4
+   }
+  ],
+  "centroid_on_target_plate": {
+   "off_e": 2.26,
+   "off_n": 1.34,
+   "box_arcsec": 5.0,
+   "pixel_arcsec": 1.01
+  }
+ }
+}
