@@ -45,6 +45,9 @@ Reports:
 - [results/resonance_53.md](results/resonance_53.md): the 5:3 resonance test.
 - [results/plates.md](results/plates.md): the archival Schmidt plates: prediction, search with decoy tracks,
   detections and the orbit with them.
+- [results/plates_dss.md](results/plates_dss.md): an independent check on the STScI DSS scans: the plate dates
+  tested with known asteroids, the 1954 detection on the DSS scan of the same plate, and the 1996 plate at its
+  corrected date.
 - [results/figures/](results/figures/): the candidate, its DECam images, its place on the Gaia sky, its orbit in 3-D
   among the planets and the known Kuiper belt (`orbit_3d`), the plates (`plates_recovery`, `plates_orbit`), the
   resonance test, and a comparison with known TNOs.

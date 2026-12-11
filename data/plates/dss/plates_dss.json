@@ -1,0 +1,135 @@
+[
+ {
+  "survey": "POSSI-O",
+  "dss_survey": "poss1_blue",
+  "plateid": "A3L7",
+  "label": "O976",
+  "date_obs": "1954-02-09T09:40:00",
+  "exposure_min": 12.0,
+  "obsha_h": -0.05,
+  "emulsion": "103aO",
+  "filter": "",
+  "telescope": "Palomar Schmidt",
+  "plate_ra": 163.89889,
+  "plate_dec": 11.210045,
+  "jd_mid": 2434782.8958333335,
+  "clock_minus_mid_h": 0.3,
+  "pred_ra": 163.6466312871545,
+  "pred_dec": 9.112166854432681,
+  "unc99_arcsec": 22.5,
+  "V": 20.61,
+  "served_at_prediction": true,
+  "epochs": [
+   {
+    "source": "DSS",
+    "jd_mid": 2434782.8958333335,
+    "rule": "POSS-I: decimal-hour start + exposure/2",
+    "utc": "1954-02-09 09:30",
+    "pred_ra": 163.6466312871545,
+    "pred_dec": 9.112166854432681,
+    "unc99_arcsec": 22.5,
+    "V": 20.61
+   },
+   {
+    "source": "SuperCOSMOS date of the E plate (+1 d)",
+    "jd_mid": 2434783.8958333335,
+    "rule": "DSS time on the E plate's SuperCOSMOS date",
+    "utc": "1954-02-10 09:30",
+    "pred_ra": 163.627622710047,
+    "pred_dec": 9.117729050740989,
+    "unc99_arcsec": 22.5,
+    "V": 20.61
+   }
+  ]
+ },
+ {
+  "survey": "POSSI-E",
+  "dss_survey": "poss1_red",
+  "plateid": "08WO",
+  "label": "E976",
+  "date_obs": "1954-02-09T09:68:00",
+  "exposure_min": 45.0,
+  "obsha_h": -0.333333,
+  "emulsion": "103aE",
+  "filter": "plexi",
+  "telescope": "Palomar Schmidt",
+  "plate_ra": 163.8268,
+  "plate_dec": 11.189615,
+  "jd_mid": 2434782.9189583333,
+  "clock_minus_mid_h": 1.06,
+  "pred_ra": 163.64619333291634,
+  "pred_dec": 9.112295007073316,
+  "unc99_arcsec": 22.5,
+  "V": 20.61,
+  "served_at_prediction": true,
+  "ssa_utdate": "1954-02-10",
+  "ssa_mid_mjd": 34783.4189139,
+  "epochs": [
+   {
+    "source": "DSS",
+    "jd_mid": 2434782.9189583333,
+    "rule": "POSS-I: decimal-hour start + exposure/2",
+    "utc": "1954-02-09 10:03",
+    "pred_ra": 163.64619333291634,
+    "pred_dec": 9.112295007073316,
+    "unc99_arcsec": 22.5,
+    "V": 20.61
+   },
+   {
+    "source": "SuperCOSMOS MJD",
+    "jd_mid": 2434783.9189139,
+    "rule": "SuperCOSMOS plate table",
+    "utc": "1954-02-10 10:03",
+    "pred_ra": 163.62718231622506,
+    "pred_dec": 9.117857912670798,
+    "unc99_arcsec": 22.5,
+    "V": 20.61
+   }
+  ]
+ },
+ {
+  "survey": "SERC-I",
+  "dss_survey": "poss2ukstu_ir",
+  "plateid": "A39V",
+  "label": "I17073",
+  "date_obs": "1996-04-28T12:44:00",
+  "exposure_min": 90.0,
+  "obsha_h": 0.666667,
+  "emulsion": "IVN",
+  "filter": "RG715",
+  "telescope": "UK Schmidt - Doubl",
+  "plate_ra": 186.64586,
+  "plate_dec": -35.274519,
+  "jd_mid": 2450202.0305555556,
+  "clock_minus_mid_h": 0.02,
+  "pred_ra": 187.95814977256967,
+  "pred_dec": -37.076915768151245,
+  "unc99_arcsec": 2.5,
+  "V": 20.71,
+  "served_at_prediction": true,
+  "ssa_utdate": "1996-04-28",
+  "ssa_mid_mjd": 50200.5310539,
+  "epochs": [
+   {
+    "source": "DSS",
+    "jd_mid": 2450202.0305555556,
+    "rule": "UK Schmidt: hh:mm mid-exposure",
+    "utc": "1996-04-28 12:44",
+    "pred_ra": 187.95814977256967,
+    "pred_dec": -37.076915768151245,
+    "unc99_arcsec": 2.5,
+    "V": 20.71
+   },
+   {
+    "source": "SuperCOSMOS MJD",
+    "jd_mid": 2450201.0310539,
+    "rule": "SuperCOSMOS plate table",
+    "utc": "1996-04-27 12:44",
+    "pred_ra": 187.97892873427338,
+    "pred_dec": -37.08663331152002,
+    "unc99_arcsec": 2.5,
+    "V": 20.71
+   }
+  ]
+ }
+]
